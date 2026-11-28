@@ -28,7 +28,7 @@ export const gaps = {
   title: "The named gaps",
   sub: "written down, not hidden under a green panel · each one closes into a check",
   cards: [
-    { title: "The check pages on a finding, not on its own silence", body: "If the nightly check never runs, nothing pages. Each host has a watcher for the watcher, but the loop is not yet closed end to end." },
+    { title: "The check pages on a finding, not on its own silence", body: "If the nightly check never runs, nothing pages. A failed run pages; a run that never happens only turns the status strip amber after 26 hours, and someone has to look." },
     { title: "A peer that cannot reach a node says so quietly", body: "A rebuilt node has a new host key, so a peer's probes of it fall back to \"not checked\": printed, but neither counted nor published." },
   ],
 };
