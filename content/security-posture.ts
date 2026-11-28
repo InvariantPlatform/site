@@ -2,7 +2,7 @@ import type { Claim } from "@/app/components/instrument";
 
 export const intro = {
   title: "Security posture",
-  paragraphs: ["The properties the platform claims. Every night a process outside the cluster, with an identity that can only read, re-asserts each one and pages when one no longer holds. How each is enforced, and the incident that put it on the list, is for members."],
+  paragraphs: ["The properties the platform claims. Every night a process outside the cluster, with an identity that can only read, re-asserts each one and pages when one no longer holds. How each is enforced, and the reasoning behind it, is for members."],
 };
 
 export const groups: { name: string; hue: number; claims: Claim[] }[] = [
@@ -44,10 +44,10 @@ export const failOnly = {
 export const why = [
   { title: "Why it runs from outside", body: "A check inside the cluster cannot report that the cluster is gone. This one runs on the hypervisors with a read-only identity and pages on failure. It cannot yet page on its own silence, and that gap is written down." },
   { title: "Why the output is the interface", body: "The check reports what is wrong, never just that it ran. A run that could not see something fails loudly instead of passing quietly." },
-  { title: "Why \"not checked\" is not \"held\"", body: "A peer that could not be reached once counted as held, so the count rose when the check saw less. Now anything not asserted counts as nothing. The number on the strip is what was asserted that morning." },
+  { title: "Why \"not checked\" is not \"held\"", body: "Anything the check did not assert counts as nothing, so seeing less can lower the number and never raise it. The number on the strip is what was asserted that morning." },
 ];
 
 export const members = {
   title: "For members: the code behind every line, and why each exists",
-  body: "Each check in the nightly run, with the function that makes it and the incident that put it there. Arriving in December's register: the placement gate that passed while both nameservers sat on one node, and the configuration that was broken for fourteen hours while every check said fine.",
+  body: "Each check in the nightly run, with the function that makes it and the decision record that explains it.",
 };

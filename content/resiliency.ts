@@ -16,7 +16,7 @@ export const scorecard = [
 
 export const principles = [
   { title: "Two tools, one path", body: "Day to day, a node change is a roll: rebuild one node from the declaration, wait for quorum and storage, then the next. The catastrophe tool is the same code without the loop. Both refuse to run unless they are a signed, released build." },
-  { title: "The gate, not the operator, says when", body: "Between nodes, the gate asserts what the cluster's own status will not: quorum, every volume's replicas, and the placement rule that keeps two copies apart. Each time it has failed, the failure became a numbered decision." },
+  { title: "The gate, not the operator, says when", body: "Between nodes, the gate asserts what the cluster's own status will not: quorum, every volume's replicas, and the placement rule that keeps two copies apart. If any of them does not hold, the roll stops before the next node." },
   { title: "What it cannot survive, in writing", body: "One hypervisor carries the quorum. Losing it means a rebuild from the declaration and the last backup. That was decided, because the alternative spent capacity on a case that is rehearsed instead." },
 ];
 
@@ -36,20 +36,21 @@ export const roll = {
   ] satisfies Claim[],
 };
 
-// What the last roll asked a human to do. Each answer became code in the
-// next release; the roll after that is the proof, or the next entry here.
+// Steps a roll takes so that no one has to. Each pairs what goes wrong
+// without the step with what the step does; rendered with without/with labels.
 export const attended = {
-  title: "What needed a human, and what happened to it",
-  sub: "the last roll · each is now a step · the next roll is the proof",
+  title: "What a roll does so nobody has to",
+  sub: "each is a step in the tool · a roll asks the operator for nothing",
+  labels: ["without", "with"] as [string, string],
   fixes: [
-    { title: "The state-store probe used the operator's identity", was: "A forbidden path made the store look unhealthy on every node while it was fine.", now: "The tool carries its own identity for every probe." },
-    { title: "Storage refused every rebuilt node's disk", was: "The same repair, by hand, on every node.", now: "Readmission is a step in the roll." },
-    { title: "A dead node's volumes stayed attached", was: "An application answered 500 for minutes while a controller timed out.", now: "Detaching is a step before the rebuild." },
-    { title: "A database started before its search index", was: "The roll exposed a startup-order assumption in a tenant.", now: "The workload declares the dependency." },
+    { title: "Probes run under the tool's own identity", was: "Under an operator's identity, a path the operator may not read makes a healthy state store look unhealthy.", now: "The tool carries its own scoped identity for every probe." },
+    { title: "A rebuilt node's disk is readmitted", was: "Storage treats the rebuilt disk as a stranger and will not use it.", now: "Readmission is a step in the roll." },
+    { title: "A destroyed node's volumes are detached first", was: "Its volumes stay attached until a controller times out, and the applications using them fail meanwhile.", now: "Detaching is a step before the rebuild." },
+    { title: "Workloads declare their start order", was: "A rebuild starts everything at once and exposes any startup-order assumption.", now: "Each workload declares what it depends on." },
   ],
 };
 
 export const members = {
-  title: "For members: what the roll gate checks, and the failures behind it",
-  body: "Each condition the gate checks between nodes, with its code and the incident that put it there. Arriving in December's register: the rebuild that piled the whole platform onto one node, the volume that node replacements eroded to nothing, and why a roll has no attended steps.",
+  title: "For members: what the roll gate checks, and why",
+  body: "Each condition the gate checks between nodes, with its code and the decision record that explains it.",
 };

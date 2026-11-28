@@ -52,5 +52,5 @@ export const pins = {
 
 export const members = {
   title: "For members: every pin, and the chain that enforces it",
-  body: "Every pin and checksum in both repositories, including the private configuration, and the code behind each link of the chain. Arriving in December's register: the signing identity hardcoded in two renderers, the rebuild an unreleased build ran while its guard was twenty minutes from existing, and why the node-image bot refuses a newer release.",
+  body: "Every pin and checksum in both repositories, including the private configuration, and the code behind each link of the chain.",
 };

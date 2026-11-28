@@ -2,7 +2,7 @@ export const intro = {
   title: "Join the organization",
   paragraphs: [
     "Membership is free, and it includes the source: read access to the platform's code in the InvariantPlatform organization on GitHub. That is the provisioner that builds, rolls and rebuilds the cluster, and every check it runs each night.",
-    "With it come the members pages here: a field note from a real incident every Thursday, the decision register, released a few decisions each week, and the architecture views.",
+    "With it come the members pages here: a field note every Thursday (one failure mode, and a read-only command to check your own cluster), the decision register, released a few decisions each week, and the architecture views.",
   ],
 };
 

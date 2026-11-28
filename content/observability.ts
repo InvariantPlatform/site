@@ -13,12 +13,12 @@ export const flow: Step[] = [
   { title: "Host tier, beside the cluster", body: "Metrics and logs stores on the hypervisor, not in the thing they watch.", gate: true },
   { title: "Dashboards from git", body: "Editing in the UI is disabled. A panel that is not in the repository does not exist." },
   { title: "Rules that read the stores", body: "A target down, a disk or volume filling, a CronJob that has not succeeded, logs that stopped arriving, a certificate near expiry.", gate: true },
-  { title: "A page to a phone", body: "Rules and probes end in the same notification path, and it has fired for real. The notifier's own silence is not yet watched.", gate: true },
+  { title: "A page to a phone", body: "Rules and probes end in the same notification path. The notifier's own silence is not yet watched.", gate: true },
 ];
 
 export const principles = [
   { title: "Rebuildable, like everything else", body: "The tier is provisioned by the same tool that builds the nodes. Only its data is backed up; the stack itself comes back from the declaration." },
-  { title: "A rule written against an incident", body: "The rules ask the questions that went unanswered when they mattered: a backup job that had never once succeeded behind a front door answering 200, a volume filling with nothing reading the metric that said so." },
+  { title: "Rules ask whether it worked", body: "Did the backup succeed, not did the job run. Is the volume filling, not is the pod up. A front door answering 200 says nothing about the job behind it." },
   { title: "The gaps are named", body: "Below. A gap under a green panel is a lie; a gap in a list is a decision not yet taken, and the register says which." },
 ];
 
@@ -28,12 +28,12 @@ export const gaps = {
   title: "The named gaps",
   sub: "written down, not hidden under a green panel · each one closes into a check",
   cards: [
-    { title: "The check pages on a finding, not on its own silence", body: "If the nightly check never runs, nothing pages. Each host has a watcher for the watcher, but the loop is not yet closed end to end." },
+    { title: "The check pages on a finding, not on its own silence", body: "If the nightly check never runs, nothing pages. Closing that loop needs a dead-man's switch outside both the cluster and the hosts." },
     { title: "A peer that cannot reach a node says so quietly", body: "A rebuilt node has a new host key, so a peer's probes of it fall back to \"not checked\": printed, but neither counted nor published." },
   ],
 };
 
 export const members = {
   title: "For members: every alert rule and every dashboard",
-  body: "Each rule's expression, threshold and runbook, and each dashboard panel with the question it answers. Arriving in December's register: the watcher that reported success every day until the day it had something to say, and the audit stream that turned out to be a memory leak. The live dashboards come later, with organization membership as the login.",
+  body: "Each rule's expression, threshold and runbook, and each dashboard panel with the question it answers. The live dashboards come later, with organization membership as the login.",
 };

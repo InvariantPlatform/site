@@ -36,8 +36,8 @@ export const postureRun = {
 
 export const sections: CardData[] = [
   { title: "Architecture", href: "/architecture/", body: "Every component is described before it exists. The model leads; a component in the configuration that the model does not describe fails the build.", meta: "Public: the context view. Members: all five views, and the decision register." },
-  { title: "Security posture", href: "/security-posture/", body: "Every invariant, re-asserted nightly from outside the cluster. Failure pages. Silence is the known gap, and it is written down as one.", meta: "Public: each invariant, and what it asserts. Members: how each is enforced, and the incident that created it." },
-  { title: "Resiliency", href: "/resiliency/", body: "There is no repair path. Anything broken is destroyed and rebuilt from a declaration, and every rebuild is measured against the last one.", meta: "Public: the principle and the scorecard. Members: what the roll gate checks, and the failures behind it." },
+  { title: "Security posture", href: "/security-posture/", body: "Every invariant, re-asserted nightly from outside the cluster. Failure pages. Silence is the known gap, and it is written down as one.", meta: "Public: each invariant, and what it asserts. Members: how each is enforced, and why." },
+  { title: "Resiliency", href: "/resiliency/", body: "There is no repair path. Anything broken is destroyed and rebuilt from a declaration, and every rebuild is measured against the last one.", meta: "Public: the principle and the scorecard. Members: what the roll gate checks, and why." },
   { title: "Observability", href: "/observability/", body: "Metrics, logs and alert rules live beside the cluster, not in it. A monitor inside the thing it monitors cannot report that the thing is gone.", meta: "Public: the rule and the shape. Members: every alert rule and every dashboard, as written." },
   { title: "Supply chain", href: "/supply-chain/", body: "Nothing reaches the cluster except a signed artifact from one named workflow. Pushing to git deploys nothing; only the signed artifact does.", meta: "Public: the flow, and the three repositories. Members: every pin and checksum, and the code that enforces the chain." },
 ];
@@ -47,7 +47,7 @@ export const sections: CardData[] = [
 export const register = {
   title: "The decision register",
   sub: "twelve categories · every entry numbered · nothing deleted",
-  body: "Every choice that shaped the platform is written down before it is built, numbered, and filed under one of twelve categories. A decision that turned out wrong is not deleted; it is superseded by a later number that says why. Many record a property that was asserted and did not hold the first time it was checked; writing them down is how that stays visible.",
+  body: "Every choice that shaped the platform is written down before it is built, numbered, and filed under one of twelve categories. A decision that turned out wrong is not deleted; it is superseded by a later number that says why.",
   aside: "Members read the decisions. The public page shows their shape, so the count on the strip is a count of something you can see.",
 };
 

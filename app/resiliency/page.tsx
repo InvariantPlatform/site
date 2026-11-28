@@ -23,7 +23,7 @@ export default function Page() {
       </Band>
       <Band>
         <SectionHead title={attended.title} sub={attended.sub} />
-        <FixCards fixes={attended.fixes} />
+        <FixCards fixes={attended.fixes} labels={attended.labels} />
       </Band>
       <MembersStrip {...members} />
     </>

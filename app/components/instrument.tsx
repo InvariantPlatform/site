@@ -143,15 +143,16 @@ export function Timeline({ steps }: { steps: Claim[] }) {
 }
 
 /** What went wrong and what replaced it: a pair per card. */
-export function FixCards({ fixes }: { fixes: { title: string; was: string; now: string }[] }) {
+/** Paired lines under a title. Labels default to was/now; a teaching page passes its own (without/with). */
+export function FixCards({ fixes, labels = ["was", "now"] }: { fixes: { title: string; was: string; now: string }[]; labels?: [string, string] }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 gap-4 pt-6">
       {fixes.map((f) => (
         <div key={f.title} className="border border-hair-2 bg-deep p-5">
           <span className="block text-[15px] font-medium leading-snug">{f.title}</span>
           <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13.5px] leading-relaxed">
-            <dt className="label text-dim pt-0.5">was</dt><dd className="text-muted">{f.was}</dd>
-            <dt className="label text-amber pt-0.5">now</dt><dd>{f.now}</dd>
+            <dt className="label text-dim pt-0.5">{labels[0]}</dt><dd className="text-muted">{f.was}</dd>
+            <dt className="label text-amber pt-0.5">{labels[1]}</dt><dd>{f.now}</dd>
           </dl>
         </div>
       ))}
