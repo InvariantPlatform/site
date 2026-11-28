@@ -99,16 +99,17 @@ export const slides: Slide[] = [
   {
     kind: "statement",
     eyebrow: "Where a cluster starts",
-    title: "Kubernetes ships open",
+    title: "Kubernetes is build your own adventure",
     body: [
-      "With no Pod Security label, a namespace admits a privileged pod.",
-      "With no NetworkPolicy, every pod can reach every other pod, in and out.",
-      "The first kubeconfig is often a `system:masters` certificate. RBAC never consults that group, and the certificate cannot be revoked.",
+      "Upstream Kubernetes is an API server, a scheduler, controllers and a kubelet. Pod networking (a CNI), storage (a CSI driver), ingress, a load balancer on bare metal, where secrets live: all of that is yours to choose.",
+      "A distribution makes some of those choices for you. The upstream project makes very few, and security is no exception: most controls are off, or left for you to add, so that a new cluster works on the first try.",
+      "Out of the box, then, a cluster admits a privileged pod, lets every pod reach every other, and often hands you a `system:masters` kubeconfig. The rest of this talk is the controls you add.",
     ],
     figure: "ships-open",
     notes: [
-      "None of these is a bug. Each is a default chosen so a new cluster works on the first try, and that is the right default for a first try.",
-      "The six controls close those three gaps, and two more: what the cluster stores, and what it is willing to run.",
+      "Few opinions is a strength: it is why Kubernetes runs on a laptop, on bare metal and in every cloud. The cost is that every choice is also a security decision, and the ones a distribution made for you are decisions you have not reviewed.",
+      "Find out what your distribution chose: which CNI, and whether it enforces NetworkPolicy; which storage driver; what the first kubeconfig is. Each comes up again in the next hour.",
+      "None of the open defaults is a bug. The six controls close the three security gaps, and two more along the way: what the cluster stores, and what it is willing to run.",
     ],
   },
   {

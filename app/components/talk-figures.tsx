@@ -16,16 +16,18 @@ function Figure({ s, caption }: { s: Svg; caption: string }) {
 }
 
 function ShipsOpen() {
-  const s = new Svg("tk-open", 900, 270, "Three defaults a new cluster starts with",
-    "Admission accepts any pod spec without a Pod Security label; the network lets every pod reach every pod; the first kubeconfig is often in system:masters, which RBAC never consults.");
-  ([[20, "ADMISSION", "Any pod spec", "no Pod Security label: a privileged pod is admitted"],
-    [320, "NETWORK", "Every pod to every pod", "no NetworkPolicy: all ingress and all egress allowed"],
-    [620, "IDENTITY", "system:masters", "RBAC is never consulted, and the certificate cannot be revoked"]] as const)
-    .forEach(([x, tag, t, sub]) => {
-      s.box(x, 50, 260, 190, t, sub, "bad", tag);
-      s.mark(x + 238, 72, false);
-    });
-  return <Figure s={s} caption="Each is a default chosen so a new cluster works on the first try. Each is one control away from closed." />;
+  const s = new Svg("tk-open", 900, 430, "Upstream Kubernetes ships a core and few opinions",
+    "Upstream ships the API server, scheduler, controllers and kubelet. Networking, storage, ingress, load balancing, secrets and policy engines are choices, made by you or by your distribution. Until you change them, the security defaults are open.");
+  s.zone(10, 20, 250, 390, "core", "UPSTREAM SHIPS");
+  (["API server", "Scheduler", "Controllers", "kubelet"] as const).forEach((t, i) => s.box(30, 55 + i * 86, 210, 70, t, "", "core"));
+  s.zone(280, 20, 610, 220, "neutral", "YOU, OR YOUR DISTRIBUTION, CHOOSE");
+  ([["CNI", "pod networking, and whether NetworkPolicy is enforced"], ["CSI", "storage"], ["Ingress", "traffic in"],
+    ["Load balancer", "on bare metal, nothing answers by default"], ["Secrets", "where they live"], ["Policy engine", "admission beyond the built-ins"]] as const)
+    .forEach(([t, sub], i) => s.box(296 + (i % 3) * 197, 52 + Math.floor(i / 3) * 92, 182, 80, t, sub, "neutral"));
+  s.zone(280, 260, 610, 150, "bad", "SO SECURITY IS LARGELY LEFT TO YOU");
+  ([["Any pod spec", "no Pod Security label"], ["Every pod to every pod", "no NetworkPolicy"], ["system:masters", "RBAC never consulted"]] as const)
+    .forEach(([t, sub], i) => s.box(296 + i * 197, 295, 182, 95, t, sub, "bad"));
+  return <Figure s={s} caption="Few opinions is why it runs anywhere, and why most security controls start off. Each one is yours to turn on." />;
 }
 
 function PsaOwners() {
