@@ -233,3 +233,8 @@ figure.fig figcaption { border-top: 1px solid var(--hair); padding: 12px 18px; f
 .dk-source-solo { margin-top: .9em; font-family: var(--font-mono); font-size: .75em; color: var(--dim); }
 .dk-frame > .dk-paras p { max-width: 52em; }
 @media (max-width: 899px) { .dk-rows, .dk-rows-3 { grid-template-columns: minmax(0, 1fr); } }
+.dk-links { margin-top: 1em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5em 2em; max-width: 48em; }
+.dk-links a { font-family: var(--font-mono); font-size: .85em; color: var(--amber-light); border-bottom: 1px solid var(--hair-2); }
+.dk-links a:hover { border-color: var(--amber); }
+.dk-more { margin-top: 1em; font-family: var(--font-mono); font-size: .72em; letter-spacing: .02em; color: var(--dim); }
+.dk-paras p.dk-more { font-size: .72em; color: var(--dim); margin-top: 1em; }

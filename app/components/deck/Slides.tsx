@@ -4,7 +4,6 @@
 // scrolling page and the scaled 16:9 stage (see .deck in globals.css).
 
 import Terminal from "../Terminal";
-import { JoinCta } from "../ui";
 import { HUES, Module } from "../instrument";
 import { TalkFigure } from "../talk-figures";
 import CopyButton from "./CopyButton";
@@ -21,6 +20,12 @@ export function Inline({ text }: { text: string }) {
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="dk-eyebrow">{children}</p>;
+}
+
+/** "Read more: ADR-063": a pointer to the full decision, not a citation. */
+function ReadMore({ ids }: { ids?: string[] }) {
+  if (!ids?.length) return null;
+  return <p className="dk-more">Read more: {ids.join(", ")}</p>;
 }
 
 function CheckBlock({ check }: { check: Check }) {
@@ -53,7 +58,6 @@ function Body({ slide }: { slide: Slide }) {
       const text = (
         <>
           {slide.body.length > 0 && <div className="dk-paras">{slide.body.map((b) => <p key={b.slice(0, 40)}><Inline text={b} /></p>)}</div>}
-          {slide.source && !slide.rows && <p className="dk-source dk-source-solo">{slide.source}</p>}
         </>
       );
       if (slide.figure) {
@@ -63,6 +67,7 @@ function Body({ slide }: { slide: Slide }) {
               <Eyebrow>{slide.eyebrow}</Eyebrow>
               <h2 className="dk-h2">{slide.title}</h2>
               {text}
+              <ReadMore ids={slide.more} />
             </div>
             <div className="dk-fig"><TalkFigure id={slide.figure} /></div>
           </div>
@@ -85,7 +90,7 @@ function Body({ slide }: { slide: Slide }) {
               ))}
             </div>
           )}
-          {slide.source && slide.rows && <p className="dk-source dk-source-solo">{slide.source}</p>}
+          <ReadMore ids={slide.more} />
           {slide.check && <CheckBlock check={slide.check} />}
         </div>
       );
@@ -121,6 +126,7 @@ function Body({ slide }: { slide: Slide }) {
               <p className="dk-tag">Turn it on</p>
               <ul className="dk-list">{slide.turnOn.map((t) => <li key={t.slice(0, 40)}><Inline text={t} /></li>)}</ul>
               {slide.code && slide.figure && <pre className="dk-code">{slide.code.text}</pre>}
+              <ReadMore ids={slide.more} />
             </div>
             {slide.figure
               ? <div className="dk-fig"><TalkFigure id={slide.figure} /></div>
@@ -133,13 +139,13 @@ function Body({ slide }: { slide: Slide }) {
       return (
         <div className="dk-frame">
           <header>
-            <Eyebrow>Control {slide.n} of {CONTROLS} · looks on, is off</Eyebrow>
+            <Eyebrow>Control {slide.n} of {CONTROLS} · the trap</Eyebrow>
             <h2 className="dk-h2"><Inline text={slide.mistake} /></h2>
           </header>
           <div className={slide.figure ? "dk-split" : "dk-solo"}>
             <div className="dk-paras">
               {slide.story.map((p) => <p key={p.slice(0, 40)}><Inline text={p} /></p>)}
-              <p className="dk-source">{slide.source}</p>
+              <ReadMore ids={slide.more} />
             </div>
             {slide.figure && <div className="dk-fig"><TalkFigure id={slide.figure} /></div>}
           </div>
@@ -184,7 +190,11 @@ function Body({ slide }: { slide: Slide }) {
         <div className="dk-solo dk-end">
           <h2 className="dk-h1">{slide.title}</h2>
           <div className="dk-paras">{slide.body.map((b) => <p key={b.slice(0, 40)}>{b}</p>)}</div>
-          <JoinCta />
+          <ul className="dk-links">
+            {slide.links.map((l) => (
+              <li key={l.href}><a href={l.href} rel="noopener">{l.label}</a></li>
+            ))}
+          </ul>
           <p className="dk-example">invariant-platform.io/talks/{talk.slug}/</p>
         </div>
       );

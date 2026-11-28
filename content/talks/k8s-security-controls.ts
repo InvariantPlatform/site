@@ -1,9 +1,13 @@
 // The talk "Kubernetes Security Controls: What to Turn On, and How to Check
 // It's Still On", as data. One entry per slide; the page composes them.
-// Every incident is traced to the decision register (the ADR on the slide).
-// Every check command was run read-only against the estate before it went in.
-// No live counts here: the closing run is filled in by the Worker (ADR-194).
-// Inline `code` in any string is rendered as code; there is no other markup.
+//
+// Voice: a peer teaching peers. Each slide teaches a failure mode; where a real
+// example helps, it is one or two sentences, never the point of the slide.
+// No "then this happened" stories and no claims about the example cluster:
+// each slide teaches, then points at the decision record with `more` ("Read
+// more: ADR-xxx") for anyone who wants the full account. Every check command was run read-only against a live cluster
+// before it went in. No live counts here: the closing run is filled in by the
+// Worker. Inline `code` in any string is rendered as code; no other markup.
 
 export type FigureId =
   | "ships-open"
@@ -27,8 +31,8 @@ export type Slide =
       body: string[];
       figure?: FigureId;
       rows?: { k: string; v: string }[];
-      source?: string;
       check?: Check;
+      more?: string[];
       notes: string[];
     }
   | { kind: "beats"; eyebrow: string; title: string; beats: { k: string; v: string }[]; notes: string[] }
@@ -41,6 +45,7 @@ export type Slide =
       turnOn: string[];
       code?: { lang: string; text: string };
       figure?: FigureId;
+      more?: string[];
       notes: string[];
     }
   | {
@@ -49,21 +54,21 @@ export type Slide =
       name: string;
       mistake: string;
       story: string[];
-      source: string;
       figure?: FigureId;
       check: Check;
+      more?: string[];
       notes: string[];
     }
   | { kind: "live"; eyebrow: string; title: string; body: string; notes: string[] }
   | { kind: "checks"; eyebrow: string; title: string; checks: { name: string; cmd: string }[]; notes: string[] }
-  | { kind: "end"; title: string; body: string[]; notes: string[] };
+  | { kind: "end"; title: string; body: string[]; links: { label: string; href: string }[]; notes: string[] };
 
 export const talk = {
   slug: "k8s-security-controls",
   title: "Kubernetes Security Controls",
   subtitle: "What to turn on, and how to check it's still on",
   speaker: "Brad Penney",
-  example: "Worked example: Invariant Platform, a framework that proves a cluster's security posture every night.",
+  example: "Examples are drawn from Invariant Platform, a hardened reference cluster.",
   description:
     "Kubernetes ships open: no pod security, every pod can reach every other, and cluster-admin in one kubeconfig. Six controls that close those gaps, from Pod Security Admission and default-deny network policies to signed deployments, using a real hardened cluster as the example. For each: what it stops, how to enable it, the mistake that leaves it off while looking on, and one read-only command to check your own cluster.",
 };
@@ -87,8 +92,8 @@ export const slides: Slide[] = [
   {
     kind: "title",
     notes: [
-      "Six controls. For each one: what it stops, the setting that turns it on, the way it looks on while it is off, and one read-only command to check your own cluster.",
-      "Every incident in this talk happened on the cluster in the examples. Each is written up in the platform's decision register, and the ADR number is on the slide.",
+      "Six controls, each in the same shape: what it stops, how to turn it on, the trap that leaves it off while it looks on, and one read-only command you can run against your own cluster tonight.",
+      "The examples come from a cluster I run and harden. Each slide ends with a pointer to the decision record that goes deeper, for anyone who wants the full reasoning.",
     ],
   },
   {
@@ -102,29 +107,29 @@ export const slides: Slide[] = [
     ],
     figure: "ships-open",
     notes: [
-      "None of these is a bug. Each is a default chosen so a new cluster works on the first try.",
-      "The six controls close those three, and two more along the way: what the cluster stores, and what it is willing to run.",
+      "None of these is a bug. Each is a default chosen so a new cluster works on the first try, and that is the right default for a first try.",
+      "The six controls close those three gaps, and two more: what the cluster stores, and what it is willing to run.",
     ],
   },
   {
     kind: "beats",
-    eyebrow: "The thread through all six",
+    eyebrow: "How each section works",
     title: "Configured is not the same as on",
     beats: [
       { k: "What it stops", v: "The attack or accident the control exists for." },
       { k: "How to turn it on", v: "The setting, in the manifest that owns it." },
-      { k: "How it looks on while off", v: "Status green, config correct, nothing enforced." },
+      { k: "The trap", v: "How it ends up off while every status says on." },
       { k: "Check yours", v: "One read-only command. Run it tonight." },
     ],
     notes: [
-      "Each control here has at least one way to look on while it is off. That failure is the most useful part of each section, because it is the one a review does not catch.",
-      "Every command in this talk is read-only. Run them with a viewer identity, not an admin one.",
+      "The trap is the part to take home. Turning a control on is documented; the ways it stops working mostly are not, and a review rarely catches them because the configuration looks right.",
+      "Every command here only reads. Run them with a viewer identity rather than an admin one; that is a good habit for checks in general.",
     ],
   },
   {
     kind: "statement",
     eyebrow: "The hour",
-    title: "Six controls, then the watcher",
+    title: "Six controls, then checking the checks",
     body: [],
     rows: [
       { k: "Pod Security Admission", v: "What a pod may ask for." },
@@ -135,11 +140,12 @@ export const slides: Slide[] = [
       { k: "Signed deployments", v: "What the cluster will run." },
     ],
     notes: [
-      "Each control gets the same shape: turn it on, how it fails while looking on, one more lesson, and a command to run against your own cluster. Then the part most talks skip: checking that the controls are still on, and checking the checker.",
+      "They build on each other roughly in this order, which is also a reasonable order to adopt them in.",
+      "At the end: how to notice when one of them stops being true, and how to keep the checker honest.",
     ],
   },
 
-  // 1. Pod Security Admission
+  // 1. Pod Security Admission. ref: ADR-057, ADR-062, ADR-063, ADR-068
   {
     kind: "control",
     n: 1,
@@ -160,9 +166,10 @@ metadata:
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/warn: restricted`,
     },
+    more: ["ADR-057", "ADR-062"],
     notes: [
-      "Built in since Kubernetes 1.25. No controller to install.",
-      "Here, three tiers: restricted where the workload is ours, baseline where an upstream manifest fills the namespace, privileged where the component programs the host or manipulates block devices. Every namespace carries a label, so a privileged one is a visible decision with its reason next to it (ADR-057, ADR-062).",
+      "Built in since Kubernetes 1.25, so there is nothing to install.",
+      "A workable split is three tiers: restricted where you own the workload, baseline where an upstream manifest fills the namespace, privileged only for components that program the host or manage block devices. The labels turn privilege into a visible decision with its reason next to it.",
     ],
   },
   {
@@ -171,39 +178,40 @@ metadata:
     name: "Pod Security Admission",
     mistake: "Labels set somewhere other than the file that declares the Namespace.",
     story: [
-      "The labels were applied by hand. Git declared the same Namespaces bare, and Flux reconciled the labels away three minutes later. At discovery, eight namespaces had no Pod Security labels.",
-      "The obvious fix was worse: a second file that adds the labels. Two Kustomizations then own one Namespace, each reconcile undoes the other, and both report `Ready=True` throughout.",
-      "A label also does not re-check pods already running, so a clean dry-run says nothing about them.",
+      "With GitOps, the file that declares an object owns it. Labels applied by hand, or by a second file, get reconciled away, and nothing reports it.",
+      "Two Kustomizations that both declare a Namespace are worse: each reconcile undoes the other, and both report `Ready=True` the whole time. Enforcement depends on which one ran last.",
     ],
-    source: "ADR-062, ADR-063",
+    // ref: ADR-063 (labels reconciled away three minutes after a hand-apply;
+    // eight namespaces unlabelled at discovery; the two-owner flap)
     figure: "psa-owners",
     check: {
       cmd: CHECK.psa,
       read: "A blank in the last column is a namespace with no policy. Type `namespace`, not `ns`: a CRD can make the short name ambiguous.",
     },
+    more: ["ADR-063"],
     notes: [
-      "The rule that held: one object, one owner. Labels live in the file that declares the Namespace. An admission policy now denies any namespace created without an enforce label, so the mistake cannot be committed (ADR-063, ADR-068).",
-      "The nightly check counts every namespace with an enforce label and fails the run if one is missing.",
+      "The rule that fixes it: one object, one owner. Put the labels in the file that declares the Namespace. For a vendored namespace, patch it in that component's own kustomization.",
+      "Then make the rule enforceable: an admission policy that denies any namespace created without an enforce label. Control 4 shows how.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "Control 1 of 6 · measure it",
-    title: "Prove it by attempting a violation",
+    eyebrow: "Control 1 of 6 · going further",
+    title: "Test it by attempting a violation",
     body: [
-      "Two readings gave confident wrong answers. A server-side dry-run of the labels warned on every namespace; the warning was that `ns` had become ambiguous with a CRD, not anything about pods.",
-      "With `namespace` spelled out, the dry-run called every namespace clean, including one running 50 privileged containers. Enforcement applies to pods created after the label. Running pods are not re-evaluated.",
-      "What worked: submit pods that must be refused, and read the refusal. A privileged pod and a plain busybox pod were both `Forbidden` in a restricted namespace.",
-      "Layers run in order. Pod Security rejects a pod before any ValidatingAdmissionPolicy sees it, so testing an inner rule means satisfying the outer ones first.",
+      "A server-side dry-run of the labels is a tempting test, and it misleads twice. A CRD can make `ns` ambiguous, so every namespace warns for a reason unrelated to pods. And the label applies to pods created after it: pods already running are not re-checked, so a namespace full of privileged pods can still report clean.",
+      "The reliable test is to submit a pod that must be refused, in a scratch namespace, and read the refusal.",
+      "Layers run in order. Pod Security rejects a pod before any ValidatingAdmissionPolicy sees it, so to test an inner rule you have to satisfy the outer ones first.",
     ],
-    source: "ADR-062, ADR-068",
+    // ref: ADR-062 (both measurement mistakes, verified-by-violation), ADR-068 (layer order)
+    more: ["ADR-062", "ADR-068"],
     notes: [
-      "The only reliable method was evaluating the pod specs themselves against the restricted profile. Both wrong answers were plausible enough to act on (ADR-062).",
-      "If you run a violation test, do it in a scratch namespace with an admin identity, deliberately. It is a write, and every command on these slides is not.",
+      "A violation test is a write. Do it deliberately, with an admin identity, in a namespace you can delete. Everything on the check slides only reads.",
+      "If you want to know what is already running out of policy, evaluate the pod specs themselves against the profile rather than trusting a label change to tell you.",
     ],
   },
 
-  // 2. Default-deny NetworkPolicy
+  // 2. Default-deny NetworkPolicy. ref: ADR-056, ADR-060, ADR-061, ADR-067
   {
     kind: "control",
     n: 2,
@@ -211,7 +219,7 @@ metadata:
     stops: "Lateral movement. With egress denied too: exfiltration, a second-stage download, a command channel. Egress is what turns a foothold into a dead end.",
     turnOn: [
       "One default-deny per namespace: `podSelector: {}` and `policyTypes: [Ingress, Egress]`.",
-      "Then allow by listing. The DNS allow goes in the same manifest as the deny.",
+      "Then allow by listing. Put the DNS allow in the same manifest as the deny.",
       "Your CNI has to enforce NetworkPolicy. The API accepts the objects either way.",
     ],
     code: {
@@ -224,9 +232,10 @@ spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]`,
     },
+    more: ["ADR-056"],
     notes: [
-      "Ingress policy is the half most clusters have. Egress is the half that matters after a compromise, and it is the half most often skipped (ADR-056).",
-      "kube-system gets the same treatment, with one policy per component (ADR-061, ADR-067).",
+      "Ingress policy is the half most clusters have. Egress is the half that matters after a compromise, and the half most often skipped.",
+      "Start with the namespaces that hold credentials and the ones exposed to the internet.",
     ],
   },
   {
@@ -235,47 +244,50 @@ spec:
     name: "Default-deny NetworkPolicy",
     mistake: "Testing a policy against pods that are already running.",
     story: [
-      "The first egress policies allowed DNS and HTTPS. cert-manager kept working, so they looked right. A fresh probe pod under the same policy could not reach the API server.",
-      "NetworkPolicy does not tear down established connections. cert-manager's watch streams survived, and the failure was scheduled for its next restart: days later, during an unrelated node drain.",
-      "Here the API server is a host process behind the control-plane address. No pod or namespace selector can match it; the allow had to be an `ipBlock`.",
+      "NetworkPolicy does not tear down established connections. A pod that was already connected keeps working under a policy that blocks it, so the policy looks correct.",
+      "The failure arrives at the next restart: a drain, an upgrade, days later, with nothing pointing back at the policy change.",
+      "A common culprit is the API server. Where it runs as a host process, no pod or namespace selector can match it, and the allow has to be an `ipBlock`.",
     ],
-    source: "ADR-060",
+    // ref: ADR-060 (cert-manager kept working on old watch streams; fresh probe
+    // pod could not reach the API server; host-process apiserver behind the VIP)
     figure: "egress-delay",
     check: {
       cmd: CHECK.netpol,
       read: "Compare with `kubectl get namespace`. A namespace missing from this list has no default-deny. `Ingress` alone is half the control.",
     },
+    more: ["ADR-060"],
     notes: [
-      "A policy that breaks things immediately gets reverted. One that breaks them next Tuesday gets debugged from scratch, with nothing pointing back at the change.",
-      "The rule now: validate every policy from a fresh pod. Restart the workload, or probe from a new one.",
-      "Also found in the same pass: a vendored policy named allow-egress that was `egress: [{}]`, which allows everything under a name that reads like a rule.",
+      "A policy that breaks things immediately gets reverted. One that breaks them next Tuesday gets debugged from scratch.",
+      "So validate every policy from a fresh pod: restart the workload, or probe from a new one.",
+      "And read vendored policies before copying them. A policy named allow-egress can turn out to be `egress: [{}]`, which allows everything.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "Control 2 of 6 · kube-system",
-    title: "Three traps in kube-system",
+    eyebrow: "Control 2 of 6 · going further",
+    title: "Four things to know about kube-system",
     body: [
-      "kube-system gets a policy per component, not a namespace default-deny. A blanket deny would cover components added later whose traffic nobody has analysed.",
+      "In kube-system, prefer one policy per component over a namespace default-deny. A blanket deny also covers components added later that nobody has analysed.",
     ],
+    // ref: ADR-061 (all four rows)
     rows: [
-      { k: "Host-network pods are exempt", v: "No NetworkPolicy applies to a pod on the host network. kube-proxy, the CNI and MetalLB's speakers were out of reach, which bounded the risk." },
-      { k: "A tunnel agent is a proxy", v: "konnectivity-agent forwards logs, exec and webhook calls onward. Allowing only its own connection broke all three, on every controller." },
-      { k: "Same-node DNS looks like flakiness", v: "On the nodes hosting a DNS replica, replies and hairpin traffic failed about half the time. It looked like noise; it was a policy fault on those nodes and no others." },
+      { k: "Host-network pods are exempt", v: "No NetworkPolicy applies to a pod on the host network. kube-proxy, most CNIs and MetalLB's speakers are out of reach, which also limits how much you can break." },
+      { k: "A tunnel agent is a proxy", v: "konnectivity-agent forwards logs, exec and webhook calls onward. Allow only its own connection and all three break." },
+      { k: "Same-node DNS looks like flakiness", v: "Traffic to a DNS replica on the client's own node is source-translated to the node address, which no `namespaceSelector` matches. About half the queries fail, on some nodes only." },
       { k: "One random node proves nothing", v: "A check whose pod lands wherever the scheduler puts it turns a per-node fault into an intermittent one. Probe every node." },
     ],
-    source: "ADR-061",
     check: {
       cmd: CHECK.hostnet,
-      read: "These pods are outside every NetworkPolicy you write. Each one should have a reason.",
+      read: "These pods are outside every NetworkPolicy you write. Each one should have a reason to be on the host network.",
     },
+    more: ["ADR-061"],
     notes: [
-      "The DNS fault had two causes. Same-node replies are not tracked as established, so a restrictive egress denies them. And a query load-balanced to a replica on its own node is source-translated to the node address, which a `namespaceSelector` never matches.",
-      "The general lesson: a `namespaceSelector` ingress rule is incomplete for any Service whose backends can share a node with their clients.",
+      "The general lesson from the DNS case: a `namespaceSelector` ingress rule is incomplete for any Service whose backends can share a node with their clients. Add the node range.",
+      "Intermittent failures after a policy change are rarely noise. Pin a test pod to each node and see whether the failures line up with something.",
     ],
   },
 
-  // 3. No standing cluster-admin
+  // 3. No standing cluster-admin. ref: ADR-059, ADR-065, ADR-071, ADR-136, ADR-068, bug-244
   {
     kind: "control",
     n: 3,
@@ -289,10 +301,11 @@ spec:
       "`system:masters` kept for break-glass, off the daily path.",
     ],
     figure: "authz-bypass",
+    more: ["ADR-065", "ADR-136"],
     notes: [
-      "Kubernetes has no TTL on a binding, so the expiry is an annotation and the reaper enforces it every two minutes. It also deletes any grant with no expiry, so a binding made by hand cannot become permanent (ADR-065).",
-      "The reaper runs in the cluster because the laptop that asked for elevation is the thing most likely to be asleep when the grant should end.",
-      "Every grant records who asked, from where, and why (ADR-136).",
+      "Kubernetes has no expiry on a binding, so put the expiry in an annotation and have a small in-cluster job delete expired grants every couple of minutes. Have it delete grants with no expiry too, so a binding made by hand cannot become permanent.",
+      "Run the reaper in the cluster: the laptop that asked for elevation is the thing most likely to be asleep when the grant should end.",
+      "Record who asked, from where, and why on every grant. That is most of the value.",
     ],
   },
   {
@@ -301,61 +314,62 @@ spec:
     name: "No standing cluster-admin",
     mistake: "A control that removes privilege depends on something that can disappear.",
     story: [
-      "The grant reaper ran on a public kubectl image. The image was removed from Docker Hub.",
-      "The CronJob went to `ImagePullBackOff`, the expired grant stayed active, and `kubectl get cronjob` showed it scheduled.",
-      "Rewritten to call the API directly, on the Python standard library. A control that expires privilege must not depend on a third-party image staying published.",
+      "A reaper that expires admin grants is a control that fails open: if it stops running, grants stop expiring, and nothing about the grant looks wrong.",
+      "The usual way it stops is mundane. Its public image is removed from the registry, the CronJob sits in `ImagePullBackOff`, and `kubectl get cronjob` still shows it scheduled.",
+      "Keep its dependencies small and pinned. A reaper that talks to the API with the standard library has very little left to lose.",
     ],
-    source: "ADR-065",
+    // ref: ADR-065 (bitnami/kubectl image removed; expired grant stayed active)
     check: {
       cmd: CHECK.admin,
       read: "If your groups include `system:masters`, you hold a credential nothing can revoke. The second command lists every subject bound to cluster-admin.",
     },
+    more: ["ADR-065"],
     notes: [
-      "Stated plainly, because someone will ask: anything that can create a pod can mount any ServiceAccount token in that namespace. Just-in-time admin buys attribution and revocation, not containment against a determined operator (ADR-065).",
-      "What the grant withholds is the machinery that makes escalation quiet and permanent: writing RBAC, impersonation, approving CSRs, admission objects.",
-      "The nightly check compares cluster-admin subjects with a known list and fails on an expired grant still outstanding.",
+      "Worth saying plainly: anything that can create a pod can mount any ServiceAccount token in that namespace. Just-in-time admin gives you attribution and revocation. It is not containment against a determined operator.",
+      "What the grant should withhold is the machinery that makes escalation quiet and permanent: writing RBAC, impersonation, approving CSRs, admission objects.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "Control 3 of 6 · the token in every pod",
+    eyebrow: "Control 3 of 6 · going further",
     title: "Every pod gets a credential unless told not to",
     body: [
-      "Kubernetes mounts a ServiceAccount token into every pod by default. The audit found one in 78 of 78 pods. For a workload that never calls the API, the token turns a container compromise into cluster credentials.",
-      "Turn it off twice: `automountServiceAccountToken: false` in the pod spec, and on the `default` ServiceAccount of every namespace you author, so a workload added later that forgets is not handed one.",
-      "The default ServiceAccounts are created by the API server. If GitOps prunes the file that patched them, they come back with automounting on, and nothing shows a change.",
+      "Kubernetes mounts a ServiceAccount token into every pod by default. For a workload that never calls the API, that token turns a container compromise into cluster credentials.",
+      "Turn it off in two places: `automountServiceAccountToken: false` in the pod spec, and on the `default` ServiceAccount of every namespace you own, so a workload added later that forgets is not handed one.",
+      "The API server creates the default ServiceAccounts. If GitOps prunes the file that patched one, it comes back with automounting on, and nothing shows a change.",
     ],
-    source: "ADR-068",
+    // ref: ADR-068 (78 of 78 pods; prune: disabled on default SAs)
     check: {
       cmd: CHECK.tokens,
       read: "Pods that mount a token, per namespace. A controller that calls the API needs one. A web server does not.",
     },
+    more: ["ADR-068"],
     notes: [
-      "Check the mounted volume, not the pod field. A pod spec that says nothing inherits the ServiceAccount's setting, so a query on `automountServiceAccountToken` alone counts pods that have no token at all.",
-      "Anything that needs the API declares its own ServiceAccount and asks for the token. That is the right way round.",
+      "Check the mounted volume rather than the pod field. A pod spec that says nothing inherits the ServiceAccount's setting, so a query on `automountServiceAccountToken` alone gives the wrong count.",
+      "Anything that needs the API should declare its own ServiceAccount and ask for the token.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "Control 3 of 6 · the copies",
-    title: "The break-glass you forgot you had",
+    eyebrow: "Control 3 of 6 · going further",
+    title: "Check your own workstation",
     body: [
-      "With no standing admin in the cluster, an audit of the operator's own workstation found 15 live `system:masters` certificates: the break-glass context, an orphaned user entry, and ten kubeconfig backup files, many readable by any local user.",
-      "The provisioner rewrote the admin kubeconfig, with a backup copy, after every roll and rebuild. A client certificate cannot be revoked, so each copy was a year-long admin credential.",
-      "Now the break-glass credential lives in a secret manager the cluster has no identity in, fetched for one command and scrubbed after.",
+      "Removing standing admin from the cluster does not remove the admin kubeconfigs on laptops. Tools that rewrite a kubeconfig often leave a backup copy, and a client certificate cannot be revoked, so every copy is a working admin credential until it expires.",
+      "Keep the break-glass credential in a secret manager the cluster has no identity in, and fetch it for one command at a time.",
     ],
-    source: "bug-244",
+    // ref: bug-244
     check: {
       cmd: CHECK.kubeconfig,
       read: "The subject of every client certificate in your kubeconfig. `O=system:masters` is one nothing can revoke. Then look in `~/.kube` for backup files.",
     },
+    more: ["ADR-065", "ADR-071"],
     notes: [
-      "The cluster side was done. The credential that bypassed those controls was sitting in a home directory, multiplied by every rebuild.",
-      "Still open, and said so: the roll should mint a short-lived certificate and stop writing backups.",
+      "This one runs against your local kubeconfig, not the cluster. It prints certificate subjects only.",
+      "If your tooling mints admin certificates, ask it for short-lived ones. The CSR API accepts an expiry.",
     ],
   },
 
-  // 4. Admission policy that fails closed
+  // 4. Admission policy that fails closed. ref: ADR-058, ADR-068, ADR-139, ADR-145, ADR-148
   {
     kind: "control",
     n: 4,
@@ -363,7 +377,7 @@ spec:
     stops: "What Pod Security does not judge: a container with no memory limit, an image tag that can move, a namespace created with no Pod Security label.",
     turnOn: [
       "`ValidatingAdmissionPolicy` with CEL runs inside the API server. There is no webhook to deploy, keep alive, or lose.",
-      "`failurePolicy: Fail`. `Deny` for namespaces you author, `Warn` and `Audit` for vendored ones, so an upstream bump is not blocked where nobody looks.",
+      "`failurePolicy: Fail`. `Deny` for namespaces you own, `Warn` and `Audit` for vendored ones, so an upstream bump is not blocked where nobody looks.",
       "Roll out as warn, then deny. A policy that breaks the platform on its first day gets disabled.",
     ],
     code: {
@@ -378,9 +392,10 @@ spec:
           'memory' in c.resources.limits)`,
     },
     figure: "admission-pipeline",
+    more: ["ADR-058", "ADR-068"],
     notes: [
-      "The expression on the slide is from the platform's own policy. The full file also refuses `:latest` and implicit tags.",
-      "A webhook engine adds a component the API server must reach before it accepts a write. That is a circular dependency, and the usual escape from it is `failurePolicy: Ignore` (ADR-058).",
+      "The expression is from a working policy. The same policy also refuses `:latest` and images with no tag.",
+      "A webhook engine adds a service the API server has to reach before it accepts a write. The usual way out of that dependency is `failurePolicy: Ignore`, which is the next slide.",
     ],
   },
   {
@@ -389,41 +404,41 @@ spec:
     name: "Admission policy that fails closed",
     mistake: "`failurePolicy: Ignore`.",
     story: [
-      "A MutatingAdmissionPolicy was meant to spread two DNS primaries across hypervisors. An operator upgrade recreated both pods.",
-      "The policy never fired. `Ignore` swallowed the reason, as designed, and both primaries landed on one node with a spread constraint attached, looking configured.",
-      "\"A policy that fails open is a policy that can be absent without a symptom.\" A gate that checked where the pods were, not what was configured, is what would have caught it.",
+      "With `Ignore`, a policy that errors, times out or does not match is skipped, and the request goes through. A policy that fails open can be absent without a symptom.",
+      "A mutating policy is the easy case to miss: if it was meant to add a spread constraint and never fires, the pods still schedule, just not where you intended.",
+      "What catches this is checking the outcome the policy exists for, such as where the replicas run, rather than checking that the policy exists.",
     ],
-    source: "ADR-139, ADR-145, ADR-148",
+    // ref: ADR-139, ADR-145 (critical-pair gate), ADR-148 (MAP never fired; quote)
     check: {
       cmd: CHECK.admission,
       read: "Every policy should read `Fail`. Any line from the second command is a webhook that steps aside when it cannot answer. Some should; know which ones.",
     },
+    more: ["ADR-139", "ADR-148"],
     notes: [
-      "The fix was to delete the policy and state the property on the resource that owns the Deployments, with `whenUnsatisfiable: DoNotSchedule` (ADR-148).",
-      "The lesson that carried over: when a control can be absent without a symptom, check the outcome it exists for. Here that is where the replicas run.",
+      "If a property matters, state it on the resource that owns it where you can. A scheduling constraint with `whenUnsatisfiable: DoNotSchedule` cannot be silently skipped the way an ignored mutation can.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "Control 4 of 6 · layers",
+    eyebrow: "Control 4 of 6 · going further",
     title: "Defaults first, then the rule",
     body: [
       "Mutating admission runs before validating admission. A LimitRange fills in requests and limits, then the policy checks them: a pod submitted with no resources at all comes out with a memory limit and passes.",
-      "So in namespaces you author, `Deny` cannot fire on a pod that only forgot its limits. In vendored namespaces the same rule runs as `Warn` and `Audit`, and it surfaced 84 containers with no limit without breaking an upgrade.",
-      "A policy in audit mode is a report. It counts as a control only where it denies.",
+      "So in namespaces you own, a LimitRange plus `Deny` cannot reject a pod that only forgot its limits. In vendored namespaces, the same rule as `Warn` and `Audit` shows you every container without a limit, without blocking an upgrade.",
+      "A policy in audit mode is a report. Count it as a control only where it denies.",
     ],
-    source: "ADR-068",
+    // ref: ADR-068 (LimitRange composition; 84 containers surfaced by Warn/Audit)
     check: {
       cmd: CHECK.limits,
       read: "A namespace with no LimitRange has no defaults. A pod that omits its limits runs without them, unless a policy refuses it.",
     },
+    more: ["ADR-068"],
     notes: [
-      "Measured: a pod submitted to an authored namespace with no `resources` came out with requests of 10m and 64Mi and limits of 500m and 256Mi, and was admitted (ADR-068).",
-      "The nightly check counts only policies bound with `Deny`. Warn and Audit are information, not enforcement.",
+      "A memory limit is a security control on a small cluster: one unlimited container can evict something important, etcd included.",
     ],
   },
 
-  // 5. Secrets
+  // 5. Secrets. ref: ADR-021, ADR-024, ADR-055, ADR-066
   {
     kind: "control",
     n: 5,
@@ -445,11 +460,11 @@ resources:
           keys: [{name: key1, secret: <32 random bytes, base64>}]
       - identity: {}`,
     },
+    more: ["ADR-024", "ADR-066"],
     notes: [
-      "One bootstrap credential remains by necessity: the registry pull secret Flux needs to fetch its artifact before the secrets operator exists (ADR-024).",
-      "`secretbox` rather than `aescbc`, the weaker construction, or `aesgcm`, which needs rotation every two hundred thousand or so writes under a static key (ADR-066).",
-      "The encryption key is the only way to read your own Secrets after a restore. It must be the same on every controller and survive a rebuild.",
-      "The audit policy logs Secret access at Metadata: who and when. The body of a Secret request is the secret.",
+      "One bootstrap credential usually remains: whatever your GitOps tool needs to fetch its source before the secrets operator exists.",
+      "`secretbox` over `aescbc`, the weaker construction, or `aesgcm`, which needs a key rotation every couple of hundred thousand writes.",
+      "The encryption key is the only way to read your Secrets after a restore. Keep it identical on every control-plane node and back it up somewhere other than etcd.",
     ],
   },
   {
@@ -458,28 +473,29 @@ resources:
     name: "Secrets at rest",
     mistake: "Working backups.",
     story: [
-      "Secrets were stored in etcd as plaintext. The nightly job shipped etcd snapshots offsite, so the backups that worked were the largest exposure on the cluster.",
-      "Two ways to look on while off: list `identity` first and encryption is disabled while the file looks right. And encryption applies on write, so every Secret stored before it stays plaintext until it is rewritten.",
+      "Without encryption at rest, Secrets sit in etcd as plaintext. If your etcd backups work, they carry every Secret offsite on a schedule, and the backup becomes your largest exposure.",
+      "Two ways to look on while off: list `identity` first and encryption is disabled while the file looks right. And encryption applies on write, so Secrets stored before you enabled it stay plaintext until they are rewritten.",
       "Encryption at rest cannot be seen from kubectl. Check the flags of the running kube-apiserver on a control-plane node, not the config file.",
     ],
-    source: "ADR-066",
+    // ref: ADR-066
     figure: "secrets-path",
     check: {
       cmd: CHECK.secrets,
       read: "Every row should read `SecretSynced` and `True`. A revoked credential leaves the old Secret in place, looking fine. The status column is what changes.",
     },
+    more: ["ADR-066"],
     notes: [
-      "After enabling encryption, rewrite every Secret so the existing ones are sealed too: `kubectl get secrets -A -o json | kubectl replace -f -`. That one is a write. Run it deliberately, as admin, once.",
-      "The nightly check fails the run if any ExternalSecret stops syncing.",
+      "After enabling encryption, rewrite every Secret once so the existing ones are sealed: `kubectl get secrets -A -o json | kubectl replace -f -`. That is a write; run it deliberately, as admin.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "Control 5 of 6 · the audit log",
+    eyebrow: "Control 5 of 6 · going further",
     title: "Who read the Secret, never what it said",
     body: [
-      "The first matching rule wins, so the order is the policy.",
+      "An audit policy is ordered: the first matching rule wins, so the order is the policy. A reasonable starting point:",
     ],
+    // ref: ADR-066 (8-rule policy; stdout on an immutable OS)
     rows: [
       { k: "Secrets, ConfigMaps, token reviews", v: "Metadata: who and when. The body is the secret." },
       { k: "RBAC objects and CSRs", v: "Request and response: how they got that access." },
@@ -487,14 +503,14 @@ resources:
       { k: "Control-plane reads, health checks", v: "None: the chatter that would bury everything above." },
       { k: "Every other write", v: "Request and response, in full." },
     ],
-    source: "ADR-066",
+    more: ["ADR-066"],
     notes: [
-      "The log goes to stdout and the journal, not a file. These nodes run an immutable OS, and an audit path that fails to write looks like an audit log.",
-      "Before this existed, every action carried the same shared admin name. Named identities and an audit log are what make attribution possible in both directions.",
+      "Make sure the log is going somewhere it can be written. On an immutable OS, an audit file path that cannot be written looks like a working audit log until you need it. Stdout into the journal is a safe default.",
+      "Named identities from control 3 are what make this log useful: with one shared admin, every line says the same name.",
     ],
   },
 
-  // 6. Signed deployments
+  // 6. Signed deployments. ref: ADR-019, ADR-069, ADR-094, ADR-101, ADR-192
   {
     kind: "control",
     n: 6,
@@ -503,7 +519,7 @@ resources:
     turnOn: [
       "Reconcile a signed OCI artifact, not a branch: a Flux `OCIRepository` with `spec.verify`.",
       "Pin who signed it. `matchOIDCIdentity` with the issuer and the subject of one CI workflow.",
-      "Ship the tooling the same way. Here the provisioner is a signed release, and the installer checks the signer's identity before it runs.",
+      "Ship your tooling the same way: a signed release, checked against the signer's identity before it runs.",
     ],
     code: {
       lang: "yaml",
@@ -514,9 +530,10 @@ resources:
       - issuer: ^https://token\\.actions\\.githubusercontent\\.com$
         subject: ^https://github\\.com/<org>/<repo>/\\.github/workflows/publish\\.yaml@refs/heads/main$`,
     },
+    more: ["ADR-069", "ADR-094"],
     notes: [
-      "With Flux on OCI, a git push is not a deploy. The cluster changes when the one workflow publishes a signed artifact, and not before (ADR-019, ADR-069).",
-      "The artifact is private as well as signed. Verification answers who built it; privacy answers who can read the configuration at all.",
+      "With Flux on OCI, a git push is not a deploy. The cluster changes when the one workflow publishes a signed artifact.",
+      "Keep the artifact private as well as signed. Verification answers who built it; privacy answers who can read your configuration.",
     ],
   },
   {
@@ -525,132 +542,108 @@ resources:
     name: "Signed deployments",
     mistake: "`provider: cosign` with no identity.",
     story: [
-      "Without `matchOIDCIdentity`, cosign accepts any valid Sigstore signature, including one an attacker made with their own GitHub account. The subject pin is the entire control.",
+      "Without `matchOIDCIdentity`, cosign accepts any valid Sigstore signature, including one an attacker made with their own GitHub account. The identity pin is the whole control.",
       "And `spec.verify` can be deleted without breaking anything. Flux keeps reconciling, unverified.",
-      "So the nightly check fails the run if verification is gone, if the identity pin is gone, or if `SourceVerified` is not `True`.",
+      "So check three things, weakest first: is verification there, does it pin an identity, and is `SourceVerified` currently `True`.",
     ],
-    source: "ADR-094",
+    // ref: ADR-094, posture.rs check_source_verified
     figure: "two-signers",
     check: {
       cmd: CHECK.signed,
       read: "`identities: 0` beside `provider: cosign` means anyone's signature passes. No `provider` at all means nothing is verified.",
     },
+    more: ["ADR-094"],
     notes: [
-      "The three failures are checked in order, weakest last: no verification, verification that accepts anyone, verification configured but not passing.",
-      "The same ADR found the identity hardcoded in two renderers. They agreed with each other, so the check comparing them passed. Agreement between two copies is not correctness.",
+      "A related trap: if you render config from templates in two places and compare them, agreement is not correctness. Both can carry the same wrong identity, and the comparison passes.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "Control 6 of 6 · the hosts",
-    title: "Push access must not be root",
+    eyebrow: "Control 6 of 6 · going further",
+    title: "Push access should not be root",
     body: [
-      "A draft timer on the hypervisors fetched the repository and reset a clone. A root timer that pulls from git and runs what it finds makes push access to the repository root on the host. It was withdrawn before it shipped.",
-      "The cluster already refused any artifact not signed by one workflow. A git-pulling host tier would have been the weaker path into the same estate.",
+      "It is tempting to have hosts update themselves with a timer that pulls from git and runs what it finds. That makes push access to the repository root on every host.",
+      "If the cluster only runs signed artifacts, a git-pulling host is the weaker path into the same estate. Give the hosts the same model as the cluster.",
     ],
+    // ref: ADR-101
     rows: [
       { k: "A merged malicious change", v: "git: runs as root on the next tick. Signed artifact: must also be published and signed by the pinned workflow." },
       { k: "What the host needs", v: "git: credentials. Signed artifact: a read-only registry pull." },
       { k: "What the host runs", v: "git: whatever HEAD is now. Signed artifact: the version it is pinned to." },
     ],
-    source: "ADR-101",
+    more: ["ADR-101"],
     notes: [
-      "One trust model for the cluster and the hosts, not two. The host tier verifies its release the way the cluster verifies its configuration.",
-      "Pinning is the row that matters most: a bad publish does not deploy itself. Someone moves the pin, deliberately.",
+      "Pinning is the row that matters most. A bad publish does not deploy itself; someone moves the pin, deliberately.",
     ],
   },
 
-  // Close
+  // Close. ref: ADR-073, ADR-196, ADR-206, ADR-147, ADR-099
   {
     kind: "statement",
-    eyebrow: "What ties the six together",
-    title: "Prove it every night, from outside",
+    eyebrow: "Keeping them on",
+    title: "Make it a check, not a memory",
     body: [
-      "A process on the hosts, outside the cluster, with an identity that can only read, asserts each property every night.",
-      "A failure pages. Every run is published, failures included.",
-      "It failed on its first run: a namespace created minutes earlier with no default-deny. Every preventive control was working.",
+      "Every control so far is preventive. None of them notices when it stops being true.",
+      "Write each property down as an assertion and run the assertions on a schedule, from outside the cluster, with an identity that can only read. Page on a failure.",
+      "Expect it to fail early. A new namespace with no default-deny is the classic first finding.",
     ],
     figure: "posture-vantage",
+    more: ["ADR-073"],
     notes: [
-      "Everything before this slide is preventive. None of it notices when it stops being true, and two of the incidents were found only because someone happened to look (ADR-073).",
-      "Read-only by construction. A monitor that needs cluster-admin is a monitor that runs as root forever.",
-      "It runs outside the cluster because a check inside the cluster cannot report that the cluster is gone.",
+      "Run it outside the cluster, because a check inside the cluster cannot report that the cluster is gone.",
+      "Keep it read-only. A monitor that needs cluster-admin is a monitor that runs as root forever.",
+      "The commands from this talk are a starting list.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "The checker is a control too",
-    title: "A smaller count is not a clean one",
+    eyebrow: "Keeping them on",
+    title: "A checker needs three answers",
     body: [
-      "The public site read \"10 of 10 invariants hold\", no findings. One host was a release behind and could not parse its own configuration.",
-      "It turned every failed read into \"nothing configured\" and published a smaller, clean count.",
-      "Now an unreadable configuration is a failure. A firewall port counts as held only when the allowed source is also seen to connect.",
+      "A check can hold, fail, or be unable to look. If \"could not look\" gets folded into \"nothing configured\", a checker that cannot read its own config publishes a smaller, clean count.",
+      "Treat an unreadable configuration as a failure. Seeing less must never raise the number.",
+      "And a refusal proves nothing on its own. A firewall rule counts only when the denied source is refused and the allowed source gets through.",
     ],
     figure: "posture-answers",
+    more: ["ADR-206"],
     notes: [
-      "A check has three answers, not two: it holds, it fails, or it could not look. \"Could not look\" is printed and left out of the count. An unreadable configuration is a failure, because seeing less must never raise the number (ADR-206).",
+      "The usual cause is version skew: a checker one release behind its configuration cannot parse it. Make that a failure, and refuse to deploy configuration to a host on an older release.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "Who watches the watcher",
-    title: "Ten green runs",
+    eyebrow: "Keeping them on",
+    title: "Test the path that delivers the bad news",
     body: [
-      "A daily job checked every vendored component against upstream and opened a pull request for each bump. It reported success ten days running.",
-      "Then it had a bump to deliver, and failed: a repository setting blocked it from opening pull requests. Every earlier run had found nothing, so the delivery path had never once run.",
-      "A watcher whose output is a notification exercises the notifier whether or not it has news.",
+      "A watcher that only notifies when it finds something can pass every day without ever running its notification step. The first day it has news is the first day that path is tested.",
+      "Check exit codes on the way out, too. `curl` without `-f` exits 0 on an HTTP error, so a notifier can fail every time and log success.",
+      "Even `-f` does not catch a typo in the destination. The only proof is to send a message and read it back.",
     ],
-    source: "ADR-147",
+    more: ["ADR-099", "ADR-147"],
     notes: [
-      "The finding is the ten green runs. Each reported success about a capability the job did not have.",
-    ],
-  },
-  {
-    kind: "statement",
-    eyebrow: "Who watches the watcher",
-    title: "The notifier that could not report its own failure",
-    body: [
-      "Every alert went out through one script calling `curl` without `-f`. An HTTP error exited 0, systemd logged `Finished`, and nothing was delivered. A total alerting outage looked like a quiet night.",
-      "`-f` fixes the exit code. It does not catch a typo in the topic: a correct publish to a place nobody reads returns 200. The only proof is to publish, then read the message back.",
-    ],
-    source: "ADR-099",
-    notes: [
-      "This is the one component whose silent failure hides every other component's failure. It is tested and mutation-checked now, with a fallback channel so a message is not lost when the transport is down.",
-    ],
-  },
-  {
-    kind: "statement",
-    eyebrow: "It says FAIL, and has",
-    title: "Launch day: a finding, published",
-    body: [
-      "On the morning of the public launch, the nightly run failed and paged: one volume had copies on only one hypervisor.",
-      "The volume was attached for about a minute in every thirty. Each attach started a rebuild on the other hypervisor, and each detach threw the half-built copy away. Longhorn's offline rebuilding is off by default.",
-      "Fixed declaratively the same day, and verified when the rebuilt copy reported healthy. A storage finding, not a security one, and it went on the public strip like any other.",
-    ],
-    source: "bug-245, ADR-193",
-    notes: [
-      "A status page that only ever shows green tells a reader nothing. This one showed the failure on the day it mattered most for it to look good.",
+      "Exercise the notifier whether or not there is news. A daily heartbeat message you expect to see is cheap.",
+      "The notifier is the component whose silent failure hides every other failure, so it deserves the most suspicion.",
     ],
   },
   {
     kind: "live",
-    eyebrow: "Not a screenshot",
-    title: "The latest run",
-    body: "Published by the host that ran it, read from the edge when this page loads. A check that only ever says ok is not a check; this one can say FAIL, and has.",
+    eyebrow: "An example",
+    title: "One cluster's nightly run",
+    body: "Read from the latest published run when this page loads.",
     notes: [
-      "This panel is filled in when the page is served, from the document the nightly run published. If the run fails tonight, this slide shows the failure.",
+      "This is what the assertions look like in practice. It is filled in when the page is served, so it shows whatever the run said last night, including a failure if there was one.",
     ],
   },
   {
     kind: "statement",
-    eyebrow: "Known gap",
-    title: "Silence does not page",
+    eyebrow: "Keeping them on",
+    title: "Then watch for silence",
     body: [
-      "If the nightly check never runs, nothing pages. The status strip turns amber after 26 hours without a run, but someone has to look.",
-      "The fix is a dead-man's switch that lives outside both the cluster and the hosts. It is not built, and it is written down as a gap.",
+      "A scheduled check pages when it fails. If it never runs, nothing pages.",
+      "The fix is a dead-man's switch: something outside both the cluster and the hosts that expects to hear from the check and alerts when it does not.",
     ],
     notes: [
-      "Say the gap before the audience finds it. An undocumented gap is indistinguishable from an oversight.",
+      "Write gaps like this down where people will see them. An undocumented gap is indistinguishable from an oversight.",
     ],
   },
   {
@@ -672,9 +665,14 @@ resources:
   {
     kind: "end",
     title: "Questions",
-    body: [
-      "Each control here has a decision record behind it, with the incident in full.",
-      "Members read the register and the source, free.",
+    body: ["The upstream documentation for each control:"],
+    links: [
+      { label: "Pod Security Admission", href: "https://kubernetes.io/docs/concepts/security/pod-security-admission/" },
+      { label: "Network Policies", href: "https://kubernetes.io/docs/concepts/services-networking/network-policies/" },
+      { label: "RBAC authorization", href: "https://kubernetes.io/docs/reference/access-authn-authz/rbac/" },
+      { label: "ValidatingAdmissionPolicy", href: "https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/" },
+      { label: "Encrypting Secret data at rest", href: "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/" },
+      { label: "Flux OCIRepository verification", href: "https://fluxcd.io/flux/components/source/ocirepositories/" },
     ],
     notes: [],
   },
