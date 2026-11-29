@@ -18,14 +18,29 @@ export function Inline({ text }: { text: string }) {
   return <>{parts.map((p, i) => (i % 2 ? <code key={i} className="dk-ic">{p}</code> : p))}</>;
 }
 
+/** Table marks differ in shape as well as colour, so they read without colour. */
+const MARK = { on: "●", opt: "◐", off: "○" } as const;
+const MARK_LABEL = { on: "On by default", opt: "There, but you turn it on", off: "Not there, or wide open" } as const;
+
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="dk-eyebrow">{children}</p>;
 }
 
-/** "Read more: ADR-063": a pointer to the full decision, not a citation. */
+/** "Read more: ADR-063": a pointer to the full decision, not a citation. Each
+ *  links to its page on the members site, behind the gate (ADR-210). */
 function ReadMore({ ids }: { ids?: string[] }) {
   if (!ids?.length) return null;
-  return <p className="dk-more">Read more: {ids.join(", ")}</p>;
+  return (
+    <p className="dk-more">
+      Read more:{" "}
+      {ids.map((id, i) => (
+        <span key={id}>
+          {i > 0 && ", "}
+          <a href={`/members/decisions/${id.replace(/^ADR-/, "")}/`}>{id}</a>
+        </span>
+      ))}
+    </p>
+  );
 }
 
 function CheckBlock({ check }: { check: Check }) {
@@ -60,6 +75,19 @@ function Body({ slide }: { slide: Slide }) {
           {slide.body.length > 0 && <div className="dk-paras">{slide.body.map((b) => <p key={b.slice(0, 40)}><Inline text={b} /></p>)}</div>}
         </>
       );
+      if (slide.figure && slide.layout === "wide") {
+        return (
+          <div className="dk-frame dk-wide">
+            <header>
+              <Eyebrow>{slide.eyebrow}</Eyebrow>
+              <h2 className="dk-h2">{slide.title}</h2>
+            </header>
+            <div className="dk-fig"><TalkFigure id={slide.figure} /></div>
+            <div className="dk-cols">{slide.body.map((b) => <p key={b.slice(0, 40)}><Inline text={b} /></p>)}</div>
+            <ReadMore ids={slide.more} />
+          </div>
+        );
+      }
       if (slide.figure) {
         return (
           <div className="dk-split">
@@ -150,6 +178,48 @@ function Body({ slide }: { slide: Slide }) {
             {slide.figure && <div className="dk-fig"><TalkFigure id={slide.figure} /></div>}
           </div>
           <CheckBlock check={slide.check} />
+        </div>
+      );
+
+    case "distros":
+      return (
+        <div className="dk-frame dk-distros">
+          <header>
+            <Eyebrow>{slide.eyebrow}</Eyebrow>
+            <h2 className="dk-h2">{slide.title}</h2>
+          </header>
+          <div className="dk-table-wrap">
+            <table className="dk-table">
+              <thead>
+                <tr>
+                  <th scope="col"><span className="sr-only">Distribution</span></th>
+                  {slide.columns.map((c) => <th key={c} scope="col">{c}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {slide.rows.map((r) => (
+                  <tr key={r.name}>
+                    <th scope="row">{r.name}<span>{r.kind}</span></th>
+                    {r.cells.map((c, i) => (
+                      <td key={slide.columns[i]} data-s={c.s}>
+                        <span className="dk-mark" aria-label={MARK_LABEL[c.s]}>{MARK[c.s]}</span>
+                        <Inline text={c.v} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="dk-table-foot">
+            <ul className="dk-legend">
+              {(["on", "opt", "off"] as const).map((s) => (
+                <li key={s} data-s={s}><span className="dk-mark" aria-hidden="true">{MARK[s]}</span>{MARK_LABEL[s]}</li>
+              ))}
+            </ul>
+            <p>{slide.foot}</p>
+          </div>
+          <ReadMore ids={slide.more} />
         </div>
       );
 

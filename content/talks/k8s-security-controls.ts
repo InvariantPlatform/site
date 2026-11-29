@@ -11,6 +11,8 @@
 
 export type FigureId =
   | "ships-open"
+  | "configured-on"
+  | "control-path"
   | "psa-owners"
   | "egress-delay"
   | "authz-bypass"
@@ -21,6 +23,14 @@ export type FigureId =
   | "posture-answers";
 
 export type Check = { cmd: string; read: string };
+
+/** One cell of the distribution table: what ships, and whether it is on. */
+export type Cell = { v: string; s: "on" | "opt" | "off" };
+export type Distro = { name: string; kind: string; cells: Cell[] };
+
+const on = (v: string): Cell => ({ v, s: "on" });
+const opt = (v: string): Cell => ({ v, s: "opt" });
+const off = (v: string): Cell => ({ v, s: "off" });
 
 export type Slide =
   | { kind: "title"; notes: string[] }
@@ -33,6 +43,8 @@ export type Slide =
       rows?: { k: string; v: string }[];
       check?: Check;
       more?: string[];
+      /** "wide": the figure spans the slide and the body sits under it in columns. */
+      layout?: "wide";
       notes: string[];
     }
   | { kind: "beats"; eyebrow: string; title: string; beats: { k: string; v: string }[]; notes: string[] }
@@ -56,6 +68,16 @@ export type Slide =
       story: string[];
       figure?: FigureId;
       check: Check;
+      more?: string[];
+      notes: string[];
+    }
+  | {
+      kind: "distros";
+      eyebrow: string;
+      title: string;
+      columns: string[];
+      rows: Distro[];
+      foot: string;
       more?: string[];
       notes: string[];
     }
@@ -112,37 +134,99 @@ export const slides: Slide[] = [
       "None of the open defaults is a bug. The six controls close the three security gaps, and two more along the way: what the cluster stores, and what it is willing to run.",
     ],
   },
+  // Each cell traced to the vendor's own docs, November 2026. Defaults for a
+  // new cluster made the documented default way (EKS and GKE Standard mode,
+  // AKS Standard tier). k0s row: ADR-066 (no encryption, no audit), ADR-056
+  // (kube-router enforces NetworkPolicy), ADR-059 (system:masters admin cert).
   {
-    kind: "beats",
-    eyebrow: "How each section works",
-    title: "Configured is not the same as on",
-    beats: [
-      { k: "What it stops", v: "The attack or accident the control exists for." },
-      { k: "How to turn it on", v: "The setting, in the manifest that owns it." },
-      { k: "The trap", v: "How it ends up off while every status says on." },
-      { k: "Check yours", v: "One read-only command. Run it tonight." },
+    kind: "distros",
+    eyebrow: "The adventures others chose",
+    title: "What each distribution decides for you",
+    columns: ["Pod network", "Storage", "Ingress", "Pod security", "Secrets at rest", "Audit log", "First admin"],
+    rows: [
+      {
+        name: "Upstream",
+        kind: "kubeadm",
+        cells: [off("None: bring a CNI"), off("None"), off("None"), off("Privileged"), off("Plaintext in etcd"), off("Off"), opt("Admin cert, plus a `system:masters` super-admin")],
+      },
+      {
+        name: "EKS",
+        kind: "AWS",
+        cells: [opt("VPC CNI; policy off until enabled"), opt("EBS CSI is an add-on"), opt("Load balancer controller add-on"), off("Privileged"), on("Envelope-encrypted, AWS-owned key"), opt("Off; opt in to CloudWatch"), on("Creator's IAM identity")],
+      },
+      {
+        name: "AKS",
+        kind: "Azure",
+        cells: [opt("Azure CNI Overlay; policy engine opt-in"), on("Azure Disk and Files CSI"), opt("App routing add-on"), off("Privileged"), opt("Platform-encrypted; KMS opt-in"), opt("Off; diagnostic settings"), off("Local admin cert, on by default")],
+      },
+      {
+        name: "GKE",
+        kind: "Google",
+        cells: [opt("Dataplane V2 opt-in (on in Autopilot)"), opt("PD CSI opt-in (on in Autopilot)"), on("GKE Ingress and Gateway"), off("Privileged"), opt("Google-encrypted; KMS layer opt-in"), on("Admin Activity, always on"), on("Google IAM identity")],
+      },
+      {
+        name: "OpenShift",
+        kind: "Red Hat",
+        cells: [on("OVN-Kubernetes, enforces policy"), on("Platform CSI driver"), on("HAProxy router"), on("`restricted-v2` SCC"), opt("Off; `aesgcm` opt-in"), on("On, metadata level"), off("`kubeadmin` and an installer cert")],
+      },
+      {
+        name: "RKE2",
+        kind: "SUSE",
+        cells: [on("Canal, enforces policy"), off("None"), on("Traefik"), opt("Privileged; restricted with the CIS profile"), on("Encrypted, `aescbc`"), opt("Wired; default policy logs nothing"), off("`system:masters` cert")],
+      },
+      {
+        name: "k3s",
+        kind: "SUSE",
+        cells: [on("Flannel, kube-router enforces policy"), on("local-path, on the node's disk"), on("Traefik and ServiceLB"), off("Privileged"), opt("Off; `--secrets-encryption`"), off("Off"), off("`system:masters` cert")],
+      },
+      {
+        name: "k0s",
+        kind: "Mirantis",
+        cells: [on("kube-router, enforces policy"), off("None"), off("None"), off("Privileged"), off("Plaintext in etcd"), off("Off"), off("`system:masters` cert")],
+      },
+      {
+        name: "Talos",
+        kind: "Sidero",
+        cells: [opt("Flannel; policy not enforced"), off("None"), off("None"), on("`baseline` enforced"), on("Encrypted, `secretbox`"), on("On, metadata level"), off("Admin cert from `talosctl`")],
+      },
     ],
+    foot: "Defaults for a new cluster made the documented way (GKE in Standard mode), November 2026. Every column moves between versions: check yours.",
+    more: ["ADR-066"],
     notes: [
-      "The trap is the part to take home. Turning a control on is documented; the ways it stops working mostly are not, and a review rarely catches them because the configuration looks right.",
+      "Read across a row and you see an opinion. OpenShift and Talos switch most of the security columns on; k0s and k3s give you a working cluster and leave security to you; the clouds sit in between, and lean on their own identity systems for the first admin.",
+      "Read down a column and you see where the work lands. Almost nobody enforces pod security by default. Audit logs and encryption at rest are often a setting away, and a setting nobody turned on looks exactly like a cluster that has it.",
+      "The managed modes (EKS Auto Mode, GKE Autopilot, AKS Automatic) make more of these choices for you. Ask what yours chose, and whether you still agree with it.",
+      "To see what yours chose: `kubectl get daemonsets -n kube-system` names the CNI, and `kubectl get storageclass,ingressclass` shows storage and ingress.",
+    ],
+  },
+  {
+    kind: "statement",
+    eyebrow: "The thread through all six",
+    title: "Configured is not the same as on",
+    body: [
+      "A control can be correct in git, present in the cluster with every status green, and still not be doing anything.",
+      "There are four places to look: the manifest, the object, whether the component acts on it, and whether it still does tomorrow. Review and CI see the first. `kubectl get` sees the second. Most checks stop there.",
+      "Each section follows the same shape: what the control stops, how to turn it on, the trap that leaves it off while it looks on, and one read-only command to check yours.",
+    ],
+    figure: "configured-on",
+    notes: [
+      "The traps in this talk all live in the gaps between those four boxes. That is why they survive review: the part a reviewer reads is correct.",
       "Every command here only reads. Run them with a viewer identity rather than an admin one; that is a good habit for checks in general.",
     ],
   },
   {
     kind: "statement",
     eyebrow: "The hour",
-    title: "Six controls, then checking the checks",
-    body: [],
-    rows: [
-      { k: "Pod Security Admission", v: "What a pod may ask for." },
-      { k: "Default-deny NetworkPolicy", v: "Who a pod may talk to." },
-      { k: "No standing cluster-admin", v: "Who may change the cluster." },
-      { k: "Admission policy that fails closed", v: "The rules Pod Security does not cover." },
-      { k: "Secrets from a manager, sealed at rest", v: "What the cluster stores." },
-      { k: "Signed deployments", v: "What the cluster will run." },
+    title: "Six controls along one path",
+    layout: "wide",
+    figure: "control-path",
+    body: [
+      "Follow one change from a commit to a running pod. Each control guards one step of that path, and each step is somewhere an attacker or an accident can enter.",
+      "Signing decides what may come in. Identity decides who may change the cluster. Admission decides what a pod may ask for. The network and secrets decide what a running pod can reach.",
+      "Starting from nothing, Pod Security and default-deny are the cheapest two: built in, or one manifest per namespace. Signing usually comes last because the pipeline has to change, though it guards the widest door.",
     ],
     notes: [
-      "They build on each other roughly in this order, which is also a reasonable order to adopt them in.",
-      "At the end: how to notice when one of them stops being true, and how to keep the checker honest.",
+      "The order here is roughly the order teams adopt them. The last part of the hour is about checking that each one is still on.",
     ],
   },
 
@@ -152,25 +236,41 @@ export const slides: Slide[] = [
     n: 1,
     name: "Pod Security Admission",
     stops: "Privileged containers, host namespaces, hostPath mounts and root, refused at admission before the pod exists.",
+    why: "The label is the control, so whoever can write it owns your security posture. If an application team can label its own namespace, `privileged` is one line away the first time their app will not start.",
     turnOn: [
-      "Label every namespace `pod-security.kubernetes.io/enforce`.",
-      "`restricted` for your own workloads. `baseline` with `warn: restricted` for vendored components, so an upstream release that adds a field cannot stop the component updating.",
-      "`privileged` only where it is earned, with the reason in the manifest. Label those too: an unlabelled namespace and a deliberately permissive one look identical.",
+      "Make `restricted` the default. Set it in the API server's `PodSecurityConfiguration`, so a namespace nobody labelled is restricted, not privileged.",
+      "Make loosening it a platform decision. Application teams get no write access to Namespaces, and an admission policy refuses any change that lowers the level unless the requester holds a permission only the platform is granted.",
+      "The platform labels the exceptions itself: `baseline` for vendored components, `privileged` for the CNI and storage, each with its reason in the manifest.",
     ],
     code: {
       lang: "yaml",
-      text: `apiVersion: v1
-kind: Namespace
-metadata:
-  name: payments
-  labels:
-    pod-security.kubernetes.io/enforce: restricted
-    pod-security.kubernetes.io/warn: restricted`,
+      text: `# ValidatingAdmissionPolicy, Namespace CREATE and UPDATE
+# newLevel, oldLevel: the enforce label on object and
+# oldObject, 'restricted' when absent (full text: ADR-212)
+variables:
+- name: rank
+  expression: "{'privileged': 0, 'baseline': 1, 'restricted': 2}"
+- name: loosens
+  expression: >-
+    variables.rank[variables.newLevel] <
+    variables.rank[variables.oldLevel]
+- name: platform
+  expression: >-
+    authorizer.group('pod-security.example.com')
+      .resource('namespaces').name(object.metadata.name)
+      .check('loosen').allowed()
+validations:
+- expression: "!variables.loosens || variables.platform"
+  message: Pod Security below restricted is a platform decision`,
     },
-    more: ["ADR-057", "ADR-062"],
+    more: ["ADR-212", "ADR-057", "ADR-062"],
     notes: [
-      "Built in since Kubernetes 1.25, so there is nothing to install.",
-      "A workable split is three tiers: restricted where you own the workload, baseline where an upstream manifest fills the namespace, privileged only for components that program the host or manage block devices. The labels turn privilege into a visible decision with its reason next to it.",
+      "Built in since Kubernetes 1.25, so there is nothing to install. The cluster-wide default is the `defaults` block of `PodSecurityConfiguration`, passed to the API server with `--admission-control-config-file`. Exempt `kube-system` there, because the CNI and kube-proxy start before anything can label it.",
+      "Asking application teams to set their own pod security does not work: under deadline pressure the label that makes the error go away is `privileged`. Restricted has to be what they get without asking, and an exception has to be something they ask the platform for.",
+      "If GitOps applies tenant manifests, the policy's exception must not cover the controller's own identity. Run each tenant's reconciler as a tenant ServiceAccount, or a tenant can loosen its namespace through Git.",
+      "Judge the change, not the state. A policy that refuses any namespace below `restricted` also refuses the platform's own re-apply of a namespace that is legitimately `baseline`, and a controller that retries forever against a refusal can take the control plane down with it. Refuse only a write that lowers the level.",
+      "The exception is an RBAC grant: a custom verb, `loosen`, in an API group nothing serves, checked with `authorizer` from CEL. It can be listed, reviewed and revoked like any other permission. One trap: `kubectl auth can-i loosen` answers no even for a holder, so test it by attempting the write.",
+      "Pin `enforce-version` once, in the API server default, and refuse it on namespaces from anyone but the platform. With `latest`, a Kubernetes upgrade can tighten the standard overnight with no change in any repository. Leave `audit` and `warn` at `latest`, so they report what the next version would refuse before you move the pin.",
     ],
   },
   {

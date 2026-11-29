@@ -132,8 +132,71 @@ function TwoSigners() {
   return <Figure s={s} caption="A valid signature proves someone signed it. Only the identity pin says who." />;
 }
 
+function ConfiguredOn() {
+  const s = new Svg("tk-on", 900, 400, "Four places a control can be, and the trap between each",
+    "A control is in git, then in the cluster, then in force, then still in force tomorrow. It can be reconciled away, never enforced, or stop later, while the earlier stages still look correct. Review sees git, kubectl sees the cluster; only a test or a scheduled check sees the last two.");
+  const stages = [
+    ["In git", "the manifest is correct", "ok", "CONFIGURED"],
+    ["In the cluster", "the object exists, status Ready", "ok", "APPLIED"],
+    ["In force", "the component acts on it", "core", "ENFORCED"],
+    ["Tomorrow", "nothing has undone it since", "core", "STILL ON"],
+  ] as const;
+  const traps = [
+    ["Seen in review", "the only stage most changes are checked at", "dim"],
+    ["Reconciled away", "a second owner, a hand edit, a pruned file", "bad"],
+    ["Never enforced", "fails open, a CNI without policy, a config never re-read", "bad"],
+    ["Stopped since", "an image gone, a reaper down, a pod restarted", "bad"],
+  ] as const;
+  const seen = ["git diff, CI", "kubectl get", "a test that tries a violation", "a scheduled check"];
+  stages.forEach(([t, sub, k, tag], i) => {
+    const x = 20 + i * 222;
+    s.box(x, 40, 196, 100, t, sub, k, tag);
+    if (i < 3) s.arrow([[x + 196, 90], [x + 222, 90]], "core");
+    const [tt, ts, tk] = traps[i];
+    s.box(x, 190, 196, 100, tt, ts, tk);
+    if (i > 0) s.arrow([[x + 98, 140], [x + 98, 190]], "bad");
+    s.text(x + 98, 330, "seen by", "t-tag");
+    s.text(x + 98, 352, seen[i], "t-mono");
+  });
+  return <Figure s={s} caption="Most checks stop at the second box. Every trap in this talk lives in the gaps after it." />;
+}
+
+function ControlPath() {
+  const s = new Svg("tk-path", 1080, 300, "Six controls along one path, from a commit to a running pod",
+    "Top band: the path a change takes, from a commit to a signed artifact, through the API server and admission, to a running pod. Bottom band: the control that guards each step. Signed deployments guard the artifact; no standing cluster-admin guards the API server; Pod Security Admission and admission that fails closed guard admission; default-deny NetworkPolicy and sealed secrets guard the running pod. The commit has no control yet: it is only a proposal.");
+  s.zone(6, 6, 1068, 124, "dim", "THE PATH A CHANGE TAKES");
+  s.zone(6, 148, 1068, 146, "core");
+  s.text(20, 170, "GUARDED BY", "t-tag", "start");
+  // Six control slots; a step spans as many slots as it has controls.
+  const slot = 136, gap = 12, step = 22;
+  const stages: [string, string, string[][]][] = [
+    ["A commit", "reviewed, in git", []],
+    ["Signed artifact", "built by one workflow", [["Signed deployments", "what the cluster will run"]]],
+    ["API server", "authenticate, authorize", [["No standing cluster-admin", "who may change it"]]],
+    ["Admission", "mutate, then validate", [["Pod Security Admission", "what a pod may ask for"], ["Admission that fails closed", "what Pod Security misses"]]],
+    ["A running pod", "its network, its secrets", [["Default-deny, both ways", "who it may talk to"], ["Secrets, sealed at rest", "what it reads and stores"]]],
+  ];
+  let x = 20;
+  stages.forEach(([t, sub, controls], i) => {
+    const w = controls.length ? controls.length * slot + (controls.length - 1) * gap : 120;
+    s.box(x, 36, w, 82, t, sub, "neutral");
+    if (i < stages.length - 1) s.arrow([[x + w, 77], [x + w + step, 77]], "neutral");
+    if (!controls.length) s.lines(x + w / 2, 224, ["nothing yet:", "a commit is", "only a proposal"], "t-sub", "middle", 16);
+    controls.forEach(([ct, csub], j) => {
+      const cx = x + j * (slot + gap);
+      s.box(cx, 182, slot, 100, ct, csub, "core");
+      const mid = x + w / 2, top = cx + slot / 2;
+      s.arrow(controls.length === 1 ? [[mid, 118], [top, 182]] : [[mid, 118], [mid, 150], [top, 150], [top, 182]], "dim");
+    });
+    x += w + step;
+  });
+  return <Figure s={s} caption="Top: the steps a change passes through. Bottom: the control that guards each step." />;
+}
+
 const FIGURES: Record<FigureId, () => React.ReactElement> = {
   "ships-open": ShipsOpen,
+  "configured-on": ConfiguredOn,
+  "control-path": ControlPath,
   "psa-owners": PsaOwners,
   "egress-delay": EgressDelay,
   "authz-bypass": AuthzBypass,
