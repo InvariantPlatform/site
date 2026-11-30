@@ -26,7 +26,7 @@ const inner = `
     <span data-status="held-line" hidden><span class="text-foreground" data-status="held">–</span> of <span class="text-foreground" data-status="invariants">–</span> invariants hold</span>
     <span class="status-findings" data-status="findings" hidden></span>
   </span>
-  <span class="ml-auto hidden md:inline">provisioner <span class="text-foreground" data-status="provisioner">–</span> · decisions <span class="text-foreground">${site.stats.decisions}</span> · rebuilds <span class="text-foreground">${site.stats.rebuilds}</span></span>
+  <span class="ml-auto hidden md:inline">provisioner <span class="text-foreground" data-status="provisioner">–</span> · decisions <span class="text-foreground">${site.stats.decisions}</span> · rebuilds <span class="text-foreground">${site.stats.rebuilds}</span> · rolls <span class="text-foreground">${site.stats.rolls}</span></span>
 </div>`;
 
 export default function StatusStrip() {

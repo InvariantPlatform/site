@@ -9,6 +9,7 @@ export const intro = {
 
 export const scorecard = [
   { n: site.stats.rebuilds, label: "full rebuilds from a declaration, each compared to the last" },
+  { n: site.stats.rolls, label: "full rolls: every node rebuilt from the declaration, one at a time, without stopping the cluster" },
   { n: site.stats.restoreDrills, label: "restore drills passed: the state store, and a database volume with its files" },
   { n: site.stats.failureDomains, label: "failure domains, declared and labelled; the gate checks the label, not the intent" },
   { n: 1, label: "hypervisor whose loss means a rebuild, by decision, written down as such" },
