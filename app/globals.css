@@ -136,3 +136,184 @@ figure.fig { margin: 28px 0; border: 1px solid var(--hair); background: radial-g
 figure.fig .fig-scroll { overflow-x: auto; padding: 22px 18px 10px; }
 figure.fig .fig-scroll svg { display: block; width: 100%; min-width: 600px; height: auto; }
 figure.fig figcaption { border-top: 1px solid var(--hair); padding: 12px 18px; font-size: 13.5px; line-height: 1.5; color: var(--muted, #8b939e); }
+
+/* ---------------------------------------------------------------------------
+   Talk deck (app/talks/*). One markup, two layouts. Read mode is a scrolling
+   page (what a phone, or a link opened later, gets). Present mode, set by
+   DeckControls, is one 16:9 slide scaled to the screen. Everything inside a
+   slide is sized in em off .slide-stage, so present mode scales by changing
+   one font-size. Unlayered on purpose: it must beat Tailwind's utilities.
+   --------------------------------------------------------------------------- */
+.deck { --stage-w: min(100vw, 177.78vh); }
+.deck-bar { max-width: 80rem; margin: 0 auto; padding: 18px 24px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.deck-bar kbd { font-family: var(--font-mono); border: 1px solid var(--hair-2); padding: 0 5px; color: var(--foreground); }
+@media (max-width: 767px) { .deck-bar .btn { display: none; } }
+
+.deck-slide { border-bottom: 1px solid var(--hair); padding: 56px 0 40px; }
+.slide-stage { max-width: 80rem; margin: 0 auto; padding: 0 24px; font-size: 16px; }
+.slide-notes { max-width: 80rem; margin: 28px auto 0; padding: 14px 24px 0; border-top: 1px dashed var(--hair-2); font-size: 14.5px; line-height: 1.6; color: var(--muted); }
+.slide-notes p { margin-top: 6px; max-width: 52em; }
+
+.dk-eyebrow { font-family: var(--font-mono); font-size: .78em; letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+.dk-h1 { font-family: var(--font-mono); font-weight: 500; font-size: 2.9em; line-height: 1.08; letter-spacing: -.02em; margin-top: .3em; }
+.dk-h2 { font-family: var(--font-mono); font-weight: 500; font-size: 2em; line-height: 1.15; letter-spacing: -.015em; margin-top: .3em; }
+.dk-subtitle { font-size: 1.45em; color: var(--muted); margin-top: .5em; }
+.dk-speaker { font-family: var(--font-mono); margin-top: 2.4em; font-size: 1em; }
+.dk-example { font-family: var(--font-mono); font-size: .8em; color: var(--dim); margin-top: .6em; }
+.dk-title-slide { padding: 2em 0; }
+.dk-tag { display: inline-block; font-family: var(--font-mono); font-size: .7em; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin-right: .9em; }
+.dk-stops { margin-top: .7em; font-size: 1.05em; line-height: 1.45; max-width: 60em; }
+.dk-why { font-size: .95em; line-height: 1.5; color: var(--muted); margin-bottom: 1em; border-left: 2px solid var(--amber-dark); padding-left: .9em; }
+.dk-paras p { font-size: 1em; line-height: 1.5; margin-top: .75em; color: #cfd4da; max-width: 40em; }
+.dk-paras p:first-child { margin-top: 1em; }
+.dk-source { font-family: var(--font-mono); font-size: .75em !important; color: var(--dim) !important; }
+.dk-list { margin-top: .4em; }
+.dk-list li { position: relative; padding-left: 1.2em; margin-top: .6em; font-size: .97em; line-height: 1.45; color: #cfd4da; }
+.dk-list li::before { content: "›"; position: absolute; left: 0; color: var(--amber); font-family: var(--font-mono); }
+.dk-ic { font-family: var(--font-mono); font-size: .88em; color: var(--amber-light); background: rgba(245, 158, 11, .07); padding: 0 .25em; }
+.dk-code, .dk-cmd { font-family: var(--font-mono); background: var(--background-deep); border: 1px solid var(--hair-2); color: #c9ced4; white-space: pre-wrap; word-break: break-word; }
+.dk-code { font-size: .74em; line-height: 1.6; padding: 1em 1.2em; margin-top: 1.1em; }
+.dk-cmd { font-size: .72em; line-height: 1.55; padding: .8em 1em; }
+.dk-cmd-sm { font-size: .6em; padding: .55em .9em; }
+.dk-check { margin-top: 1.3em; }
+.dk-check-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .35em; }
+.dk-check-label { font-family: var(--font-mono); font-size: .7em; letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+.dk-check-read { margin-top: .5em; font-size: .82em; line-height: 1.45; color: var(--muted); }
+.dk-copy { font-family: var(--font-mono); font-size: .65em; color: var(--muted); border: 1px solid var(--hair-2); padding: .15em .7em; cursor: pointer; }
+.dk-copy:hover { color: var(--foreground); border-color: var(--muted); }
+.dk-checks { margin-top: 1em; display: grid; gap: .8em; }
+.dk-beats { margin-top: 1.6em; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2em; }
+.dk-beat { padding: 1.1em 1.2em; }
+.dk-beat-k { display: block; font-weight: 600; font-size: 1.05em; }
+.dk-beat-v { display: block; margin-top: .5em; font-size: .85em; line-height: 1.45; color: var(--muted); }
+.dk-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6em; margin-top: 1.2em; }
+.dk-solo { margin-top: .4em; }
+.dk-fig .fig { margin: 0; }
+.dk-end .btn { font-size: 13px; }
+.dk-end > * + * { margin-top: 1.2em; }
+@media (min-width: 900px) { .dk-split { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.4em; } }
+@media (max-width: 899px) { .dk-beats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dk-h1 { font-size: 2.2em; } .dk-h2 { font-size: 1.6em; } }
+
+/* Present mode */
+.deck[data-mode="present"] { position: fixed; inset: 0; z-index: 60; background: radial-gradient(120% 120% at 0% 0%, #12171d 0%, var(--background) 55%); }
+.deck[data-mode="present"] .deck-slide { display: none; border: 0; padding: 0; }
+.deck[data-mode="present"] .deck-slide[data-current] { display: grid; place-items: center; position: absolute; inset: 0; }
+.deck[data-mode="present"] .slide-stage {
+  width: var(--stage-w); height: calc(var(--stage-w) * .5625); max-width: none; margin: 0;
+  font-size: calc(var(--stage-w) / 72); padding: 2.6em 3.4em 2.4em; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.deck[data-mode="present"] .dk-frame { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.deck[data-mode="present"] .dk-split { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 2.2em; align-items: center; }
+.deck[data-mode="present"] .dk-beats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.deck[data-mode="present"] .dk-fig { height: 100%; min-height: 0; display: flex; align-items: center; }
+.deck[data-mode="present"] .dk-fig .fig { width: 100%; max-height: 100%; display: flex; flex-direction: column; }
+.deck[data-mode="present"] .dk-fig .fig-scroll { overflow: hidden; padding: 1em 1em .5em; min-height: 0; flex: 1; }
+.deck[data-mode="present"] .dk-fig .fig-scroll svg { min-width: 0; width: 100%; height: auto; max-height: 60vh; }
+.deck[data-mode="present"] .dk-fig figcaption { font-size: .68em; padding: .6em 1em; }
+.deck[data-mode="present"] .dk-live pre { font-size: .8em !important; line-height: 1.5 !important; }
+.deck[data-mode="present"] .dk-live p { font-size: .7em; }
+.deck[data-mode="present"] .dk-code { font-size: .66em; }
+.deck[data-mode="present"] .dk-end .btn { font-size: .75em; padding: .8em 1.2em; }
+.deck[data-mode="present"] .dk-end .font-mono.text-xs { font-size: .6em; }
+.deck[data-mode="present"] .dk-live .font-mono.text-xs { font-size: .6em; }
+.deck[data-mode="present"] .dk-title-slide .dk-h1 { font-size: 3.6em; }
+.deck[data-mode="present"] .slide-notes { display: none; }
+.deck[data-mode="present"][data-notes] .deck-slide[data-current] .slide-notes {
+  display: block; position: fixed; left: 0; right: 0; bottom: 0; max-width: none; margin: 0; z-index: 2;
+  max-height: 38vh; overflow: auto; background: rgba(13, 16, 20, .96); border-top: 1px solid var(--amber-dark); padding: 14px 32px 48px; font-size: 17px;
+}
+.deck-progress { position: fixed; top: 0; left: 0; height: 2px; background: var(--amber); box-shadow: 0 0 10px var(--amber); z-index: 61; transition: width .25s ease; }
+.deck-hud { position: fixed; right: 16px; bottom: 12px; z-index: 62; display: flex; gap: 14px; align-items: center; font-family: var(--font-mono); font-size: 12px; color: var(--dim); opacity: .45; transition: opacity .2s; }
+.deck-hud:hover { opacity: 1; }
+.deck-hud button { color: var(--muted); cursor: pointer; }
+.deck-hud button:hover { color: var(--foreground); }
+.dk-rows { margin-top: 1.4em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em 1.2em; }
+.dk-rows-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dk-source-solo { margin-top: .9em; font-family: var(--font-mono); font-size: .75em; color: var(--dim); }
+.dk-frame > .dk-paras p { max-width: 52em; }
+@media (max-width: 899px) { .dk-rows, .dk-rows-3 { grid-template-columns: minmax(0, 1fr); } }
+.dk-links { margin-top: 1em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5em 2em; max-width: 48em; }
+.dk-links a { font-family: var(--font-mono); font-size: .85em; color: var(--amber-light); border-bottom: 1px solid var(--hair-2); }
+.dk-links a:hover { border-color: var(--amber); }
+.dk-more { margin-top: 1em; font-family: var(--font-mono); font-size: .72em; letter-spacing: .02em; color: var(--dim); }
+.dk-paras p.dk-more { font-size: .72em; color: var(--dim); margin-top: 1em; }
+.dk-wide .dk-fig { margin-top: 1em; }
+.dk-cols { margin-top: 1.2em; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6em; }
+.dk-cols p { font-size: .9em; line-height: 1.5; color: #cfd4da; border-top: 1px solid var(--hair-2); padding-top: .7em; }
+@media (max-width: 899px) { .dk-cols { grid-template-columns: minmax(0, 1fr); } }
+.deck[data-mode="present"] .dk-wide .dk-fig .fig-scroll svg { max-height: 50vh; }
+.dk-table-wrap { margin-top: 1.1em; overflow-x: auto; }
+.dk-table { width: 100%; border-collapse: collapse; font-size: .6em; line-height: 1.3; table-layout: fixed; min-width: 56em; }
+.dk-table th, .dk-table td { text-align: left; vertical-align: top; padding: .5em .6em; border-bottom: 1px solid var(--hair); }
+.dk-table thead th { font-family: var(--font-mono); font-weight: 500; font-size: .85em; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--hair-2); }
+.dk-table thead th:first-child { width: 8.5em; }
+.dk-table tbody th { font-family: var(--font-mono); font-weight: 600; color: var(--foreground); white-space: nowrap; }
+@media (max-width: 899px) { .dk-table tbody th, .dk-table thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--background); } }
+.dk-table tbody th span { display: block; font-weight: 400; font-size: .8em; color: var(--dim); margin-top: .15em; }
+.dk-table td { color: #cfd4da; }
+.dk-table td .dk-ic { font-size: .92em; }
+.dk-mark { font-size: 1.3em; line-height: 1; vertical-align: -.08em; margin-right: .35em; }
+[data-s="on"] .dk-mark { color: #34d399; }
+[data-s="opt"] .dk-mark { color: var(--amber); }
+[data-s="off"] .dk-mark { color: #fb7185; }
+.dk-table td[data-s="off"] { color: var(--muted); }
+.dk-table tbody tr:first-child { background: rgba(251, 113, 133, .04); }
+.dk-table-foot { margin-top: .8em; display: flex; flex-wrap: wrap; gap: .5em 2em; align-items: baseline; justify-content: space-between; }
+.dk-table-foot p { font-size: .62em; color: var(--dim); font-family: var(--font-mono); }
+.dk-legend { display: flex; flex-wrap: wrap; gap: .3em 1.6em; font-size: .66em; color: var(--muted); }
+.deck[data-mode="present"] .dk-table-wrap { overflow: visible; }
+.deck[data-mode="present"] .dk-table { min-width: 0; }
+.deck[data-mode="present"] .dk-distros .dk-h2 { font-size: 1.6em; }
+.dk-more a { color: var(--muted); border-bottom: 1px solid var(--hair-2); }
+.dk-more a:hover { color: var(--amber-light); border-color: var(--amber); }
+
+/* "Find me in the wild": profile icons on the About slide. */
+.dk-social { margin-top: 1.2em; color: var(--color-gray-400, #9ca3af); }
+.dk-social p { display: flex; align-items: center; flex-wrap: wrap; gap: .7em; margin: 0; }
+.dk-social-sites { margin-top: .5em !important; font-family: var(--font-mono, ui-monospace, monospace); }
+.dk-social-sites a { text-decoration: underline; text-underline-offset: .2em; }
+.dk-social-sites a + a::before { content: "·"; display: inline-block; margin-right: .7em; color: var(--color-gray-500, #6b7280); text-decoration: none; }
+.dk-social a { color: inherit; }
+.dk-social a:hover, .dk-social a:focus-visible { color: #fbbf24; }
+.dk-social svg { width: 1.5em; height: 1.5em; }
+.dk-social-handle { font-family: var(--font-mono, ui-monospace, monospace); }
+.dk-sites { display: flex; flex-wrap: wrap; gap: .3em 1.1em; margin-top: -.3em; font-family: var(--font-mono, ui-monospace, monospace); font-size: .9em; }
+.dk-sites a, .dk-social-sites a { color: inherit; text-decoration: underline; text-decoration-color: rgba(251,191,36,.5); text-underline-offset: .2em; }
+.dk-sites a:hover, .dk-sites a:focus-visible { color: #fbbf24; }
+
+/* Code examples carry a copy button in their top-right corner. */
+.dk-codebox { position: relative; margin-top: 1.1em; }
+.dk-codebox .dk-code { margin-top: 0; padding-right: 4.5em; }
+.dk-codebox .dk-copy { position: absolute; top: .6em; right: .6em; background: var(--background-deep); }
+.dk-live-note { margin-top: .4em; color: var(--muted); }
+.dk-live-note[hidden] { display: none; }
+
+/* Phone reading (under 700px). Diagrams fit the column, with a tap to open
+   them full screen at a readable size; code keeps its line breaks and scrolls
+   sideways, because wrapped YAML changes meaning; the links grid stacks. */
+.deck-tap { display: none; }
+@media (max-width: 699px) {
+  .deck-keys { display: none; }
+  .deck-tap { display: inline; }
+  .deck:not([data-mode="present"]) .dk-fig .fig-scroll { position: relative; cursor: zoom-in; padding: 14px 10px 8px; }
+  .deck:not([data-mode="present"]) .dk-fig .fig-scroll svg { min-width: 0; }
+  .deck:not([data-mode="present"]) .dk-fig .fig-scroll::after { content: "tap to enlarge"; position: absolute; right: 8px; bottom: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; color: var(--amber-light); background: var(--background-deep); padding: 2px 6px; border: 1px solid var(--hair-2); }
+  .deck .dk-code { white-space: pre; word-break: normal; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .deck .dk-codebox .dk-code { padding-top: 2.6em; padding-right: 1.2em; }
+  .deck .dk-links { grid-template-columns: minmax(0, 1fr); }
+  .deck .dk-links a, .deck .dk-sites a { overflow-wrap: anywhere; }
+}
+.deck-zoom { position: fixed; inset: 0; z-index: 100; background: var(--background); display: flex; flex-direction: column; }
+.deck-zoom-close { align-self: flex-end; margin: 12px 16px; }
+.deck-bar .deck-zoom .btn { display: inline-flex; }
+.deck-zoom-body { flex: 1; overflow: auto; padding: 8px 16px 24px; display: flex; }
+.deck-zoom-body svg { display: block; width: 900px; max-width: none; height: auto; flex: none; margin: auto 0; }
+
+/* Closing slide: prompts for the room, then two groups of links. */
+.dk-prompts { margin-top: 1em; display: grid; gap: .6em; max-width: 52em; }
+.dk-prompts li { padding-left: 1.1em; position: relative; font-size: 1.05em; line-height: 1.4; }
+.dk-prompts li::before { content: "?"; position: absolute; left: 0; color: var(--amber); font-family: var(--font-mono); }
+.dk-end-links { margin-top: 1.4em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em 2.4em; }
+.dk-end-links .dk-links { grid-template-columns: minmax(0, 1fr); margin-top: .4em; }
+@media (max-width: 699px) { .dk-end-links { grid-template-columns: minmax(0, 1fr); } }

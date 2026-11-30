@@ -14,13 +14,13 @@ function Figure({ s, caption }: { s: Svg; caption: string }) {
 
 export function PostureVantage() {
   const s = new Svg("pf-vantage", 900, 440, "Where the nightly check looks from",
-    "The check runs on each hypervisor, outside the cluster. It reads the cluster with a read-only identity, the other hypervisor, and the public site through a public resolver. Every run is published; any finding pages a phone.");
+    "The check is a set of assertions in code, shipped in the signed release and run nightly by a timer on each hypervisor, outside the cluster. It reads the cluster with a read-only identity, the other hypervisor, and the public site through a public resolver. Every run is published; any finding pages a phone.");
   s.text(150, 12, "WHAT IT READS", "t-tag");
   ([[20, "The cluster", "a read-only identity: policies, admins, the reconciler, secrets, volumes, backups", "core"],
     [160, "The other hypervisor", "SELinux, failed services, the updater", "neutral"],
     [300, "The public site", "a public resolver's answer, through the edge; a direct hit must be refused", "net"]] as const)
     .forEach(([y, t, sub, k]) => s.box(20, y, 260, 120, t, sub, k));
-  s.box(350, 130, 220, 180, "The check", "a timer on each hypervisor, outside the cluster", "core", "ON EACH HYPERVISOR");
+  s.box(350, 130, 220, 180, "The check", "assertions in code, shipped in the signed release, run nightly by a timer", "core", "ON EACH HYPERVISOR");
   for (const y of [80, 220, 360]) s.arrow([[280, y], [315, y], [315, 220], [350, 220]], "core");
   s.text(760, 12, "WHAT IT SAYS", "t-tag");
   s.box(640, 40, 240, 130, "This site's status strip", "every run, held or not", "ok");
