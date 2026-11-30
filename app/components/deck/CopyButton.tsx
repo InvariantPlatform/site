@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-/** Copies a check command, so it can go straight into a terminal. */
-export default function CopyButton({ text }: { text: string }) {
+/** Copies a check command or a code example, so it can go straight into a terminal or a file. */
+export default function CopyButton({ text, label = "Copy command" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -15,7 +15,7 @@ export default function CopyButton({ text }: { text: string }) {
           setTimeout(() => setDone(false), 1500);
         }).catch(() => {});
       }}
-      aria-label="Copy command"
+      aria-label={label}
     >
       {done ? "copied" : "copy"}
     </button>

@@ -30,20 +30,56 @@ function ShipsOpen() {
   return <Figure s={s} caption="Few opinions is why it runs anywhere, and why most security controls start off. Each one is yours to turn on." />;
 }
 
-function PsaOwners() {
-  const s = new Svg("tk-owners", 900, 400, "Two owners for one Namespace",
-    "One Kustomization applies the Namespace bare, another applies it with Pod Security labels. Each reconcile undoes the other, and both report Ready=True. The fix: one object, one owner.");
-  s.box(20, 50, 230, 110, "Kustomization A", "declares the Namespace bare", "neutral", "OWNER ONE");
-  s.box(650, 50, 230, 110, "Kustomization B", "adds the Pod Security labels", "neutral", "OWNER TWO");
-  s.box(345, 50, 210, 110, "The Namespace", "labels: whichever reconciled last", "bad", "ONE OBJECT");
-  s.arrow([[250, 105], [345, 105]], "bad", "strips", -10);
-  s.arrow([[650, 105], [555, 105]], "core", "adds", -10);
-  s.box(20, 200, 230, 64, "Ready=True", "", "ok");
-  s.box(650, 200, 230, 64, "Ready=True", "", "ok");
-  s.mark(232, 214, true);
-  s.mark(862, 214, true);
-  s.box(20, 300, 860, 80, "One object, one owner", "labels live in the file that declares the Namespace; an admission policy denies a namespace with no enforce label", "ok", "THE FIX");
-  return <Figure s={s} caption="Both status lights stay green while enforcement depends on which reconcile ran last." />;
+function PsaDefault() {
+  const s = new Svg("tk-psa-default", 900, 350, "The namespaces nobody in your repository declared",
+    "Namespaces declared in your repository carry their Pod Security label, so review passes. Namespaces the platform creates for itself carry none. Without a cluster default they are judged privileged; with a restricted default they are judged restricted.");
+  s.zone(10, 20, 270, 320, "ok", "DECLARED IN YOUR REPOSITORY");
+  s.box(26, 54, 238, 80, "Your applications", "label: restricted", "ok");
+  s.box(26, 148, 238, 80, "Vendored components", "label: baseline", "neutral");
+  s.box(26, 242, 238, 84, "Review passes", "every file has its label", "ok");
+  s.mark(246, 258, true);
+  s.zone(300, 20, 270, 320, "dim", "CREATED BY THE PLATFORM");
+  ([["The distribution's own", "e.g. k0s-autopilot"], ["The GitOps operator's", "e.g. flux-system"], ["An add-on's", "whatever it creates"]] as const)
+    .forEach(([t, sub], i) => s.box(316, 54 + i * 94, 238, 80, t, sub + ": no label", "neutral"));
+  s.box(630, 54, 260, 116, "Judged privileged", "the upstream default", "bad", "NO CLUSTER DEFAULT");
+  s.box(630, 214, 260, 116, "Judged restricted", "the API server's PodSecurityConfiguration", "ok", "RESTRICTED BY DEFAULT");
+  s.arrow([[570, 190], [600, 190], [600, 112], [630, 112]], "bad");
+  s.arrow([[570, 190], [600, 190], [600, 272], [630, 272]], "ok");
+  return <Figure s={s} caption="Review reads the left column. The outcome on the right is decided by the middle one, which no file in your repository declares." />;
+}
+
+function NetpolTemplate() {
+  const s = new Svg("tk-netpol-template", 900, 330, "The default-deny ships with its namespace",
+    "A folder in Git declares a Namespace and includes the default-deny component. CI renders every layer and refuses any namespace without a rule-free deny, before anything is signed. Only what passed is signed, so the cluster receives each Namespace and its deny together. A nightly check covers namespaces made outside Git.");
+  s.box(10, 40, 190, 110, "A namespace folder", "the Namespace, plus the default-deny component", "net", "IN GIT");
+  s.box(250, 40, 190, 110, "Render in CI", "every layer the cluster applies", "core", "BEFORE SIGNING");
+  s.box(490, 40, 170, 110, "Signed artifact", "only what passed", "auth");
+  s.box(710, 40, 180, 110, "The cluster", "Namespace and deny arrive together", "ok");
+  s.arrow([[200, 95], [250, 95]], "neutral");
+  s.arrow([[440, 95], [490, 95]], "ok");
+  s.arrow([[660, 95], [710, 95]], "ok");
+  s.box(250, 210, 190, 100, "Refused", "no rule-free deny: CI names the namespace", "bad");
+  s.arrow([[345, 150], [345, 210]], "bad");
+  s.box(710, 210, 180, 100, "Nightly check", "namespaces made outside Git", "dim", "BACKSTOP");
+  s.arrow([[800, 210], [800, 150]], "dim");
+  return <Figure s={s} caption="The deny is part of creating the namespace. A namespace without one fails the render, so it never reaches what the cluster pulls." />;
+}
+
+function AboutPath() {
+  const s = new Svg("tk-about", 900, 360, "From application admin to Kubernetes platform technical lead",
+    "Application admin, then infrastructure lead over application admins and DBAs, then DevOps engineer lead, now Kubernetes platform technical lead. Alongside: building Invariant Platform, teaching on the Exploring sites at bradpenney.io subdomains, and off the clock Lunenburg County Search and Rescue, trails and making things.");
+  ([["Application admin", "learned on production fires", "STARTED", "neutral"],
+    ["Infrastructure lead", "application admins and DBAs", "", "neutral"],
+    ["DevOps engineer lead", "", "", "neutral"],
+    ["Kubernetes platform technical lead", "", "NOW", "core"]] as const)
+    .forEach(([t, sub, tag, kind], i) => {
+      s.box(10 + i * 230, 30, 190, 120, t, sub, kind, tag);
+      if (i > 0) s.arrow([[i * 230 - 30, 90], [10 + i * 230, 90]], "dim");
+    });
+  s.box(10, 200, 240, 130, "Invariant Platform", "a cluster that checks its own security posture nightly", "ok", "BUILDING");
+  s.box(270, 200, 390, 130, "The Exploring sites", "a learning site per subject, for engineers who need something working", "net", "TEACHING");
+  s.box(680, 200, 210, 130, "Off the clock", "Lunenburg County Search and Rescue, trails, and a maker", "dim", "AND");
+  return <Figure s={s} caption="Invariant Platform, bottom left, is this talk's example cluster." />;
 }
 
 function EgressDelay() {
@@ -72,7 +108,7 @@ function AuthzBypass() {
   s.arrow([[400, 200], [460, 200]], "neutral");
   s.arrow([[600, 200], [690, 200]], "ok", "named", -10);
   s.arrow([[430, 150], [430, 80], [780, 80], [780, 150]], "bad", "system:masters: RBAC never asked", -10);
-  s.box(450, 290, 160, 72, "Write grant", "expires on its own", "auth");
+  s.box(450, 290, 160, 72, "Just-in-time grant", "expires on its own", "auth");
   s.box(690, 290, 180, 72, "Reaper", "in the cluster, every 2 min", "core");
   s.arrow([[690, 326], [610, 326]], "core", "removes", -10);
   s.arrow([[530, 290], [530, 250]], "auth");
@@ -197,7 +233,9 @@ const FIGURES: Record<FigureId, () => React.ReactElement> = {
   "ships-open": ShipsOpen,
   "configured-on": ConfiguredOn,
   "control-path": ControlPath,
-  "psa-owners": PsaOwners,
+  "psa-default": PsaDefault,
+  "netpol-template": NetpolTemplate,
+  "about-path": AboutPath,
   "egress-delay": EgressDelay,
   "authz-bypass": AuthzBypass,
   "admission-pipeline": AdmissionPipeline,

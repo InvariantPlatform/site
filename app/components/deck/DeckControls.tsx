@@ -29,6 +29,9 @@ export default function DeckControls({ count }: { count: number }) {
   const [notes, setNotes] = useState(false);
   const touch = useRef<number | null>(null);
   const fsByKey = useRef(false);
+  // Phone reading: a diagram fits the column, too small to read, so a tap
+  // opens it full screen at a readable size, panned with a finger.
+  const [zoom, setZoom] = useState<string | null>(null);
 
   // Wraps in both directions: the talk is a loop, and only Esc leaves it.
   const go = useCallback((n: number) => setCur(((((n - 1) % count) + count) % count) + 1), [count]);
@@ -84,6 +87,28 @@ export default function DeckControls({ count }: { count: number }) {
   }, [present, cur]);
 
   useEffect(() => {
+    if (present) return;
+    const onClick = (e: MouseEvent) => {
+      if (!window.matchMedia("(max-width: 699px)").matches) return;
+      const fig = (e.target as Element | null)?.closest?.(".dk-fig .fig-scroll");
+      if (fig) setZoom(fig.innerHTML);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [present]);
+
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setZoom(null); };
+    window.addEventListener("keydown", onKey);
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.style.overflow = "";
+    };
+  }, [zoom]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
@@ -135,9 +160,16 @@ export default function DeckControls({ count }: { count: number }) {
     return (
       <div className="deck-bar">
         <span className="font-mono text-xs text-dim">
-          {count} slides. Press <kbd>P</kbd> to present; arrow keys or a clicker move.
+          {count} slides.<span className="deck-keys"> Press <kbd>P</kbd> to present; arrow keys or a clicker move.</span>
+          <span className="deck-tap"> Tap a diagram to enlarge it.</span>
         </span>
         <button type="button" className="btn btn-outline" onClick={enter}>Present</button>
+        {zoom && (
+          <div className="deck-zoom" role="dialog" aria-modal="true" aria-label="Diagram, enlarged">
+            <button type="button" className="btn btn-outline deck-zoom-close" onClick={() => setZoom(null)}>Close</button>
+            <div className="deck-zoom-body" dangerouslySetInnerHTML={{ __html: zoom }} />
+          </div>
+        )}
       </div>
     );
   }

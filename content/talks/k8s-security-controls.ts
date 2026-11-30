@@ -13,7 +13,9 @@ export type FigureId =
   | "ships-open"
   | "configured-on"
   | "control-path"
-  | "psa-owners"
+  | "psa-default"
+  | "netpol-template"
+  | "about-path"
   | "egress-delay"
   | "authz-bypass"
   | "admission-pipeline"
@@ -43,6 +45,12 @@ export type Slide =
       rows?: { k: string; v: string }[];
       check?: Check;
       more?: string[];
+      /** A worked example beside the body, when the slide has no figure. */
+      code?: { lang: string; text: string; copy?: string };
+      /** Hostnames listed as links under the body. */
+      sites?: string[];
+      /** Profile links, shown as icons under the body ("Find me in the wild"). */
+      links?: { kind: "github" | "linkedin" | "web"; href: string }[];
       /** "wide": the figure spans the slide and the body sits under it in columns. */
       layout?: "wide";
       notes: string[];
@@ -55,7 +63,7 @@ export type Slide =
       stops: string;
       why?: string;
       turnOn: string[];
-      code?: { lang: string; text: string };
+      code?: { lang: string; text: string; copy?: string };
       figure?: FigureId;
       more?: string[];
       notes: string[];
@@ -97,7 +105,7 @@ export const talk = {
 
 const CHECK = {
   psa: String.raw`kubectl get namespace -L pod-security.kubernetes.io/enforce`,
-  netpol: String.raw`kubectl get networkpolicy -A -o json | jq -r '.items[] | select(.spec.podSelector=={}) | "\(.metadata.namespace)\t\(.spec.policyTypes|join(","))"'`,
+  netpol: String.raw`kubectl get networkpolicy -A -o json | jq -r '.items[] | select(.spec.podSelector=={} and (.spec.ingress//[]|length)==0 and (.spec.egress//[]|length)==0) | "\(.metadata.namespace)\t\(.spec.policyTypes|join(","))"'`,
   admin: String.raw`kubectl auth whoami
 kubectl get clusterrolebindings -o json | jq -r '.items[] | select(.roleRef.name=="cluster-admin") | .metadata.name + " -> " + ([.subjects[]? | .kind + ":" + .name] | join(","))'`,
   admission: String.raw`kubectl get validatingadmissionpolicies -o custom-columns=NAME:.metadata.name,FAILURE:.spec.failurePolicy
@@ -117,7 +125,28 @@ export const slides: Slide[] = [
       "Six controls, each in the same shape: what it stops, how to turn it on, the trap that leaves it off while it looks on, and one read-only command you can run against your own cluster tonight.",
       "The examples come from a cluster I run and harden. Each slide ends with a pointer to the decision record that goes deeper, for anyone who wants the full reasoning.",
     ],
+  },  {
+    kind: "statement",
+    eyebrow: "About me",
+    title: "Brad Penney",
+    body: [
+      "Kubernetes platform technical lead. I started as an application admin, then led infrastructure (application admins and DBAs) and a DevOps team. I learned it the way most of us do: because production was on fire, not because someone wrote a curriculum.",
+      "I build Invariant Platform, a Kubernetes platform that checks its own security posture every night and publishes the result. It is the example cluster in this talk.",
+      "I teach on the Exploring sites, one per subject at `<name>.bradpenney.io`:",
+    ],
+    figure: "about-path",
+    sites: ["k8s", "gitops", "containers", "linux", "networking", "cs", "python", "c", "tools"].map((n) => `${n}.bradpenney.io`),
+    links: [
+      { kind: "linkedin", href: "https://linkedin.com/in/bradpenney" },
+      { kind: "github", href: "https://github.com/bradpenney" },
+      { kind: "web", href: "https://bradpenney.io" },
+      { kind: "web", href: "https://invariant-platform.io" },
+    ],
+    notes: [
+      "Thirty seconds, no more. The one thing to land: every control in this hour was turned on, and every trap was hit, on a real cluster, and each slide points at the record of it.",
+    ],
   },
+
   {
     kind: "statement",
     eyebrow: "Where a cluster starts",
@@ -262,6 +291,85 @@ variables:
 validations:
 - expression: "!variables.loosens || variables.platform"
   message: Pod Security below restricted is a platform decision`,
+      // What the copy button copies: the whole policy and its binding, as it
+      // runs on the reference cluster (pss-loosening-is-platform-only, ADR-212),
+      // with the authorizer group generalised.
+      copy: String.raw`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: pss-loosening-is-platform-only
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: ["v1"]
+      operations: ["CREATE", "UPDATE"]
+      resources: ["namespaces"]
+  variables:
+  - name: rank
+    expression: "{'privileged': 0, 'baseline': 1, 'restricted': 2}"
+  - name: newLevel
+    expression: >-
+      has(object.metadata.labels) &&
+      'pod-security.kubernetes.io/enforce' in object.metadata.labels
+      ? object.metadata.labels['pod-security.kubernetes.io/enforce']
+      : 'restricted'
+  - name: oldLevel
+    expression: >-
+      request.operation == 'UPDATE' && has(oldObject.metadata.labels) &&
+      'pod-security.kubernetes.io/enforce' in oldObject.metadata.labels
+      ? oldObject.metadata.labels['pod-security.kubernetes.io/enforce']
+      : 'restricted'
+  - name: newVersion
+    expression: >-
+      has(object.metadata.labels) &&
+      'pod-security.kubernetes.io/enforce-version' in object.metadata.labels
+      ? object.metadata.labels['pod-security.kubernetes.io/enforce-version']
+      : ''
+  - name: oldVersion
+    expression: >-
+      request.operation == 'UPDATE' && has(oldObject.metadata.labels) &&
+      'pod-security.kubernetes.io/enforce-version' in oldObject.metadata.labels
+      ? oldObject.metadata.labels['pod-security.kubernetes.io/enforce-version']
+      : ''
+  - name: loosens
+    expression: >-
+      (variables.newLevel in variables.rank ? variables.rank[variables.newLevel] : 0) <
+      (variables.oldLevel in variables.rank ? variables.rank[variables.oldLevel] : 0) ||
+      (variables.newVersion != '' && variables.newVersion != variables.oldVersion)
+  - name: platform
+    expression: >-
+      authorizer.group('pod-security.example.com')
+      .resource('namespaces').name(object.metadata.name)
+      .check('loosen').allowed()
+  validations:
+  - expression: "!variables.loosens || variables.platform"
+    messageExpression: >-
+      'Pod Security below restricted is a platform decision: namespace ' +
+      object.metadata.name + ' asks for enforce=' + variables.newLevel +
+      ', and only an identity granted loosen on namespaces in
+      pod-security.example.com may set it'
+    reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: pss-loosening-is-platform-only
+spec:
+  policyName: pss-loosening-is-platform-only
+  validationActions: [Deny]
+---
+# Grant the exception to the platform's own role, and to nothing else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: pod-security-loosen
+rules:
+- apiGroups: ["pod-security.example.com"]
+  resources: ["namespaces"]
+  verbs: ["loosen"]
+`,
     },
     more: ["ADR-212", "ADR-057", "ADR-062"],
     notes: [
@@ -277,22 +385,24 @@ validations:
     kind: "incident",
     n: 1,
     name: "Pod Security Admission",
-    mistake: "Labels set somewhere other than the file that declares the Namespace.",
+    mistake: "Namespaces your distribution creates have no label, so they get `privileged`.",
     story: [
-      "With GitOps, the file that declares an object owns it. Labels applied by hand, or by a second file, get reconciled away, and nothing reports it.",
-      "Two Kustomizations that both declare a Namespace are worse: each reconcile undoes the other, and both report `Ready=True` the whole time. Enforcement depends on which one ran last.",
+      "Every namespace in your repository has its label, so review passes. The ones the platform creates for itself (the distribution's, the GitOps operator's, an add-on's) have none, and with no cluster default each is judged `privileged`.",
+      "Labelling them yourself makes you a second owner. Here, k0s's own copy of `k0s-autopilot` won, and the namespace came back unenforced after a rebuild. The fix is the `restricted` default from the last slide.",
     ],
-    // ref: ADR-063 (labels reconciled away three minutes after a hand-apply;
-    // eight namespaces unlabelled at discovery; the two-owner flap)
-    figure: "psa-owners",
+    // ref: ADR-063 (k0s-autopilot owned by another controller), bug-139
+    // (unenforced after the 2026-09-11 rebuild, the label stack lost a race),
+    // ADR-191 (the second owner fought k0s), ADR-212 (the default)
+    figure: "psa-default",
     check: {
       cmd: CHECK.psa,
-      read: "A blank in the last column is a namespace with no policy. Type `namespace`, not `ns`: a CRD can make the short name ambiguous.",
+      read: "A blank in the last column is judged by the cluster default. Upstream, that is `privileged`. Type `namespace`, not `ns`: a CRD can make the short name ambiguous.",
     },
-    more: ["ADR-063"],
+    more: ["ADR-212", "ADR-063"],
     notes: [
-      "The rule that fixes it: one object, one owner. Put the labels in the file that declares the Namespace. For a vendored namespace, patch it in that component's own kustomization.",
-      "Then make the rule enforceable: an admission policy that denies any namespace created without an enforce label. Control 4 shows how.",
+      "Expect a few blanks on any cluster: the distribution's system namespaces, the GitOps operator's, a monitoring stack's. Run the list again after an upgrade, because new versions add namespaces.",
+      "The labels only tell you about the namespaces that have one. To check the default itself, create an empty namespace and send a privileged pod to it with `--dry-run=server`. Admission still runs on a dry run, so a refusal means the default holds.",
+      "If you have to label a namespace something else owns, patch it in that component's own manifest, so it still has one owner. Two owners of one Namespace is how this platform's admission policy once refused k0s's own re-apply in a loop.",
     ],
   },
   {
@@ -301,42 +411,96 @@ validations:
     title: "Test it by attempting a violation",
     body: [
       "A server-side dry-run of the labels is a tempting test, and it misleads twice. A CRD can make `ns` ambiguous, so every namespace warns for a reason unrelated to pods. And the label applies to pods created after it: pods already running are not re-checked, so a namespace full of privileged pods can still report clean.",
-      "The reliable test is to submit a pod that must be refused, in a scratch namespace, and read the refusal.",
+      "The reliable test is to submit a pod that must be refused, in a scratch namespace, and read the refusal. Make the pod a server-side dry run: admission still judges it, and nothing is created even if it is admitted.",
       "Layers run in order. Pod Security rejects a pod before any ValidatingAdmissionPolicy sees it, so to test an inner rule you have to satisfy the outer ones first.",
     ],
+    code: {
+      lang: "sh",
+      text: `# an unlabelled namespace gets the cluster default
+kubectl create namespace psa-test
+
+# a pod that restricted must refuse
+kubectl -n psa-test run probe --image=busybox:1.37 \\
+  --restart=Never --dry-run=server \\
+  --overrides='{"spec":{"hostNetwork":true}}' -- true
+
+# Error from server (Forbidden): pods "probe" is
+#   forbidden: violates PodSecurity "restricted:latest":
+#   host namespaces (hostNetwork=true), ...
+# Admitted instead? The default is not restricted.
+
+kubectl delete namespace psa-test`,
+    },
     // ref: ADR-062 (both measurement mistakes, verified-by-violation), ADR-068 (layer order)
     more: ["ADR-062", "ADR-068"],
     notes: [
       "A violation test is a write. Do it deliberately, with an admin identity, in a namespace you can delete. Everything on the check slides only reads.",
+      "If your cluster refuses a namespace with no label, as this one does, label the scratch namespace `restricted`. The test then proves enforcement rather than the default. The version in the refusal is whatever your cluster pins: `latest` upstream, `v1.36` here.",
       "If you want to know what is already running out of policy, evaluate the pod specs themselves against the profile rather than trusting a label change to tell you.",
     ],
   },
 
-  // 2. Default-deny NetworkPolicy. ref: ADR-056, ADR-060, ADR-061, ADR-067
+  // 2. Default-deny NetworkPolicy. ref: ADR-213, ADR-056, ADR-060, ADR-061, ADR-067
   {
     kind: "control",
     n: 2,
     name: "Default-deny NetworkPolicy, both directions",
     stops: "Lateral movement. With egress denied too: exfiltration, a second-stage download, a command channel. Egress is what turns a foothold into a dead end.",
     turnOn: [
-      "One default-deny per namespace: `podSelector: {}` and `policyTypes: [Ingress, Egress]`.",
-      "Then allow by listing. Put the DNS allow in the same manifest as the deny.",
-      "Your CNI has to enforce NetworkPolicy. The API accepts the objects either way.",
+      "One default-deny per namespace: every pod, `Ingress` and `Egress`, and no rules.",
+      "Make it part of creating the namespace. Whatever creates namespaces creates the deny with them, and CI refuses a namespace that arrives without one.",
+      "Then allow by listing, per namespace, starting with DNS. Your CNI has to enforce NetworkPolicy; the API accepts the objects either way.",
     ],
+    figure: "netpol-template",
     code: {
       lang: "yaml",
-      text: `apiVersion: networking.k8s.io/v1
+      text: `# components/default-deny
+apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny
 spec:
   podSelector: {}
-  policyTypes: [Ingress, Egress]`,
+  policyTypes: [Ingress, Egress]
+  # no rules: nothing in, nothing out`,
+      copy: `# components/default-deny/kustomization.yaml
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - default-deny.yaml
+replacements:
+  # the deny lands in the folder's one Namespace, whatever it is called
+  - source:
+      kind: Namespace
+      fieldPath: metadata.name
+    targets:
+      - select:
+          kind: NetworkPolicy
+          name: default-deny
+        fieldPaths: [metadata.namespace]
+        options: {create: true}
+---
+# components/default-deny/default-deny.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# in each folder that declares a Namespace, add to its kustomization.yaml:
+components:
+  - ../../components/default-deny
+`,
     },
-    more: ["ADR-056"],
+    more: ["ADR-213", "ADR-056"],
     notes: [
       "Ingress policy is the half most clusters have. Egress is the half that matters after a compromise, and the half most often skipped.",
-      "Start with the namespaces that hold credentials and the ones exposed to the internet.",
+      "Nobody can forget a policy that no person writes. In the production environment I work in, a fleet manager creates every namespace on request, and it creates the namespace's network policy with it. Here the config repository plays that role: the namespace and its deny live in one folder, and the render in CI fails any namespace whose deny is missing.",
+      "Why CI and not admission: a ValidatingAdmissionPolicy cannot look up other objects, and a MutatingAdmissionPolicy cannot create one, so \"no namespace without a policy\" cannot be said at admission. The render before signing is where it can be enforced.",
+      "It covers namespaces that come from Git. The distribution's own, or one made by hand, still need the check slide's command.",
+      "Where this is heading: some network plugins offer cluster-wide policy (Calico's GlobalNetworkPolicy, Cilium's CiliumClusterwideNetworkPolicy), and upstream's cluster-scoped network policy API is still alpha.",
     ],
   },
   {
@@ -361,6 +525,8 @@ spec:
       "A policy that breaks things immediately gets reverted. One that breaks them next Tuesday gets debugged from scratch.",
       "So validate every policy from a fresh pod: restart the workload, or probe from a new one.",
       "And read vendored policies before copying them. A policy named allow-egress can turn out to be `egress: [{}]`, which allows everything.",
+      "That same policy has a deny's shape: every pod, both directions. A check that reads only the shape counts it as a deny, which is why the command on this slide counts only policies with no rules.",
+      "The reverse also holds: moving a policy from one GitOps layer to another changes nothing a running cluster can see. Its rules are the same, so traffic never notices. Only a cluster built from nothing shows the difference, which is why a gap in when policies arrive can sit unnoticed until a rebuild.",
     ],
   },
   {
@@ -393,17 +559,20 @@ spec:
     kind: "control",
     n: 3,
     name: "No standing cluster-admin",
-    stops: "A single stolen kubeconfig being the security boundary of the cluster.",
+    stops: "One stolen kubeconfig as the cluster's security boundary, and admin access that outlives its job.",
     why: "`system:masters` is hardcoded into the authorizer. RBAC is never consulted, no binding can constrain it, and a client certificate cannot be revoked short of rotating the cluster CA.",
     turnOn: [
-      "A named identity per person, issued through the CSR API. The username is the certificate's common name.",
-      "A permanent read-only binding that excludes Secrets. Reading a Secret is holding what it protects.",
-      "Write access as an event: a ClusterRoleBinding with an expiry, removed by a reaper that runs inside the cluster.",
+      "A named identity per person, issued through the CSR API.",
+      "A permanent read-only binding, Secrets excluded.",
+      "Just-in-time access for writes: a person asks, says why, and gets a grant for a fixed window.",
+      "Expiry is enforced, not remembered. When the window closes, the grant is gone, whether or not anyone thought to remove it.",
       "`system:masters` kept for break-glass, off the daily path.",
     ],
     figure: "authz-bypass",
     more: ["ADR-065", "ADR-136"],
     notes: [
+      "Leave Secrets out of the read-only role because reading a Secret is holding what it protects. The username in a CSR-issued identity is the certificate's common name.",
+      "Keep the window short and make it a property of the grant, not of anyone's memory. In the production environment I work in, elevated access lasts four hours, and at four hours it ends, whether or not anyone remembers to clean up.",
       "Kubernetes has no expiry on a binding, so put the expiry in an annotation and have a small in-cluster job delete expired grants every couple of minutes. Have it delete grants with no expiry too, so a binding made by hand cannot become permanent.",
       "Run the reaper in the cluster: the laptop that asked for elevation is the thing most likely to be asleep when the grant should end.",
       "Record who asked, from where, and why on every grant. That is most of the value.",
@@ -730,7 +899,7 @@ resources:
     kind: "live",
     eyebrow: "An example",
     title: "One cluster's nightly run",
-    body: "Read from the latest published run when this page loads.",
+    body: "Not a screenshot: the latest run the platform published, read when this page loaded.",
     notes: [
       "This is what the assertions look like in practice. It is filled in when the page is served, so it shows whatever the run said last night, including a failure if there was one.",
     ],

@@ -138,6 +138,9 @@ function fillStatus(html: Response, d: ReturnType<typeof describe>, member: bool
   if (d.terminal) {
     const t = d.terminal;
     rw = rw
+      // Shown only once a real run has replaced the kept example, so a page
+      // served without one never claims to be live (the talk's run slide).
+      .on('[data-status="live-note"]', show)
       .on('[data-status="terminal"]', { element(el) { el.setInnerContent(t.html, { html: true }); } })
       .on('[data-status="terminal-title"]', text(t.title))
       .on('[data-status="terminal-caption"]', text(t.caption));
