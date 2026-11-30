@@ -7,7 +7,7 @@ export const site = {
   description:
     "A security-first Kubernetes platform that re-asserts its own security posture every night, from outside itself, and whose only repair is a rebuild from a declaration.",
   author: { name: "Brad Penney", url: "https://www.bradpenney.io" },
-  stats: { decisions: register.reduce((a, c) => a + c.n, 0), rebuilds: 7, rolls: 6, restoreDrills: 2, failureDomains: 2 },
+  stats: { decisions: register.reduce((a, c) => a + c.n, 0), rebuilds: 7, rolls: 7, restoreDrills: 2, failureDomains: 2 },
   // The register's categories and the count in each, generated from the
   // private index by scripts/register-shape.mjs (rerun when a decision lands).
   // stats.decisions above is their sum, so the two cannot disagree.
