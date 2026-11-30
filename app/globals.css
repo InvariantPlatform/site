@@ -309,3 +309,11 @@ figure.fig figcaption { border-top: 1px solid var(--hair); padding: 12px 18px; f
 .deck-bar .deck-zoom .btn { display: inline-flex; }
 .deck-zoom-body { flex: 1; overflow: auto; padding: 8px 16px 24px; display: flex; }
 .deck-zoom-body svg { display: block; width: 900px; max-width: none; height: auto; flex: none; margin: auto 0; }
+
+/* Closing slide: prompts for the room, then two groups of links. */
+.dk-prompts { margin-top: 1em; display: grid; gap: .6em; max-width: 52em; }
+.dk-prompts li { padding-left: 1.1em; position: relative; font-size: 1.05em; line-height: 1.4; }
+.dk-prompts li::before { content: "?"; position: absolute; left: 0; color: var(--amber); font-family: var(--font-mono); }
+.dk-end-links { margin-top: 1.4em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em 2.4em; }
+.dk-end-links .dk-links { grid-template-columns: minmax(0, 1fr); margin-top: .4em; }
+@media (max-width: 699px) { .dk-end-links { grid-template-columns: minmax(0, 1fr); } }

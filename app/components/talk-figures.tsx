@@ -65,6 +65,117 @@ function NetpolTemplate() {
   return <Figure s={s} caption="The deny is part of creating the namespace. A namespace without one fails the render, so it never reaches what the cluster pulls." />;
 }
 
+function NetpolAllow() {
+  const s = new Svg("tk-netpol-allow", 900, 380, "Allows sit beside the deny, one per path",
+    "A namespace holds the default-deny from the shared component and, beside it, one allow per path. Traffic in arrives from the ingress controller's namespace. Inside, a connection needs egress at the sender and ingress at the receiver. Outside the cluster, DNS is allowed on port 53 and public addresses by range, with the private ranges excepted. A team asks for a new allow through a reviewed change.");
+  s.zone(260, 20, 400, 345, "core", "YOUR NAMESPACE");
+  s.box(20, 60, 200, 90, "Ingress controller", "allowed by namespaceSelector", "net");
+  s.box(285, 60, 140, 90, "web", "app: web", "neutral");
+  s.box(500, 60, 140, 90, "db", "app: db", "neutral");
+  s.arrow([[220, 105], [285, 105]], "ok");
+  s.arrow([[425, 105], [500, 105]], "ok", "both ends", -10);
+  s.box(285, 250, 160, 100, "The allows", "one per path, in the app's folder", "ok");
+  s.box(480, 250, 160, 100, "default-deny", "from the component, never edited", "dim");
+  s.box(20, 250, 200, 100, "A reviewed change", "adds an allow; review asks how narrow", "auth", "HOW A TEAM ASKS");
+  s.arrow([[220, 300], [285, 300]], "neutral");
+  s.box(710, 40, 180, 80, "Cluster DNS", "port 53, every pod", "ok");
+  s.box(710, 160, 180, 80, "Outside services", "ipBlock: public addresses", "ok");
+  s.box(710, 280, 180, 80, "Your internal network", "private ranges excepted", "bad");
+  s.arrow([[660, 80], [710, 80]], "ok");
+  s.arrow([[660, 200], [710, 200]], "ok");
+  s.arrow([[660, 320], [710, 320]], "bad");
+  s.mark(685, 320, false);
+  return <Figure s={s} caption="Every arrow is an allow someone listed. Anything without one, including the internal network, stays denied." />;
+}
+
+function Deadman() {
+  const s = new Svg("tk-deadman", 900, 360, "A dead-man's switch: silence is the alarm",
+    "The check reports I ran at the end of every run, pass or fail. A separate system expects that report on a schedule. When it does not arrive in time, the separate system pages. A disabled timer, a host that is down and a run that hangs all produce the same silence, so all three page.");
+  s.box(20, 50, 220, 120, "The check", "reports \"I ran\" at the end of every run, pass or fail", "core", "NIGHTLY");
+  s.box(340, 50, 240, 120, "The switch", "expects a report every night, plus a grace period", "auth", "A SEPARATE SYSTEM");
+  s.box(680, 50, 200, 120, "A phone", "paged when the report is late", "bad");
+  s.arrow([[240, 110], [340, 110]], "ok", "I ran", -10);
+  s.arrow([[580, 110], [680, 110]], "bad", "silence", -10, true);
+  s.zone(20, 220, 560, 120, "dim", "EACH OF THESE IS SILENCE");
+  ([["Timer disabled", "nothing runs"], ["Host down", "nothing can run"], ["Run hangs", "it never finishes"]] as const)
+    .forEach(([t, sub], i) => s.box(36 + i * 182, 250, 166, 76, t, sub, "neutral"));
+  s.arrow([[460, 220], [460, 170]], "dim");
+  return <Figure s={s} caption="A failing check pages itself. A check that stopped running can only be noticed by something else expecting to hear from it." />;
+}
+
+function SaToken() {
+  const s = new Svg("tk-sa-token", 900, 290, "Every pod gets a credential unless told not to",
+    "By default a pod gets its ServiceAccount's token, so a compromised container can call the API with that ServiceAccount's rights. With automounting turned off on the default ServiceAccount and in the pod spec, there is no token in the pod, and a compromise stays in the container.");
+  s.zone(10, 15, 880, 125, "bad", "BY DEFAULT");
+  ([["A pod", "any workload", "neutral"], ["Token mounted", "the ServiceAccount's, in every container", "bad"],
+    ["Container compromised", "a bug, a bad image", "neutral"], ["Calls the API", "with that ServiceAccount's rights", "bad"]] as const)
+    .forEach(([t, sub, k], i) => {
+      s.box(30 + i * 215, 40, 190, 80, t, sub, k);
+      if (i > 0) s.arrow([[i * 215 + 5, 80], [30 + i * 215, 80]], i === 3 ? "bad" : "neutral");
+    });
+  s.zone(10, 155, 880, 125, "ok", "TURNED OFF IN TWO PLACES");
+  ([["default ServiceAccount", "automounting off", "ok"], ["The pod spec", "automounting off", "ok"],
+    ["No token in the pod", "nothing to steal", "ok"], ["Compromise stays put", "inside the container", "ok"]] as const)
+    .forEach(([t, sub, k], i) => {
+      s.box(30 + i * 215, 180, 190, 80, t, sub, k);
+      if (i > 0) s.arrow([[i * 215 + 5, 220], [30 + i * 215, 220]], "ok");
+    });
+  return <Figure s={s} caption="Turn it off on the ServiceAccount too, so a workload added later that forgets is not handed a token." />;
+}
+
+function DefaultsFirst() {
+  const s = new Svg("tk-defaults-first", 900, 330, "Mutating admission runs before validating admission",
+    "A pod with no requests or limits reaches mutating admission first, where the LimitRange fills in the namespace defaults. Validating admission then checks that every container has limits, and the pod passes with a memory limit it never asked for.");
+  s.box(20, 110, 170, 100, "A pod", "no requests or limits set", "neutral");
+  s.zone(225, 30, 310, 280, "ok", "1  MUTATING ADMISSION");
+  s.box(245, 110, 270, 100, "LimitRange", "fills in the namespace's default requests and limits", "ok");
+  s.zone(565, 30, 325, 280, "auth", "2  VALIDATING ADMISSION");
+  s.box(585, 60, 285, 100, "Every container has limits", "Deny where you own it; Warn and Audit in vendored", "auth");
+  s.box(585, 210, 285, 80, "Admitted", "with a memory limit it never asked for", "ok");
+  s.arrow([[190, 160], [245, 160]], "neutral");
+  s.arrow([[515, 160], [550, 160], [550, 110], [585, 110]], "ok");
+  s.arrow([[727, 160], [727, 210]], "ok");
+  return <Figure s={s} caption="The defaults are filled in before the rule is checked, so the rule never sees a pod that only forgot its limits." />;
+}
+
+function AuditOrder() {
+  const s = new Svg("tk-audit-order", 900, 430, "An audit policy: the first matching rule decides",
+    "A request is compared with each rule in order, and the first rule that matches sets the level. Secrets, ConfigMaps and token reviews at Metadata. RBAC objects and certificate signing requests at RequestResponse. exec, attach and port-forward at RequestResponse. Control-plane reads and health checks at None. Every other write at RequestResponse.");
+  s.box(20, 175, 170, 90, "A request", "compared top to bottom", "neutral");
+  ([["Secrets, ConfigMaps, token reviews", "Metadata", "who and when; the body is the secret", "auth"],
+    ["RBAC objects and CSRs", "RequestResponse", "how they got that access", "core"],
+    ["exec, attach, port-forward", "RequestResponse", "code execution in the cluster", "core"],
+    ["Control-plane reads, health checks", "None", "chatter that would bury the rest", "dim"],
+    ["Every other write", "RequestResponse", "in full", "core"]] as const)
+    .forEach(([rule, level, why, k], i) => {
+      const y = 20 + i * 82;
+      s.box(250, y, 340, 64, rule, "", "neutral", i === 0 ? "RULES, IN ORDER" : "");
+      s.box(650, y, 230, 64, level, why, k, i === 0 ? "LEVEL" : "");
+      s.arrow([[590, y + 32], [650, y + 32]], "ok", i === 0 ? "match" : undefined, -8);
+      if (i < 4) s.arrow([[420, y + 64], [420, y + 82]], "dim");
+    });
+  s.arrow([[190, 220], [220, 220], [220, 52], [250, 52]], "neutral");
+  return <Figure s={s} caption="Order is the policy. A broad rule above the Secret rule would log the Secret's value." />;
+}
+
+function NotifyPath() {
+  const s = new Svg("tk-notify-path", 900, 320, "Two failures on the notification path that both exit 0",
+    "The check hands its finding to a notifier, which posts it to a push service, which delivers it to a phone. curl without -f exits 0 on an HTTP error, and a typo in the topic delivers to nobody while still succeeding. Only reading the daily heartbeat back from the push service proves the whole path.");
+  ([["The check", "found something", "core"], ["The notifier", "curl -fsS", "neutral"], ["Push service", "posts to a topic", "net"], ["A phone", "someone wakes up", "ok"]] as const)
+    .forEach(([t, sub, k], i) => {
+      const x = [20, 240, 480, 720][i];
+      s.box(x, 40, i === 3 ? 160 : 190, 90, t, sub, k);
+      if (i > 0) s.arrow([[[210, 430, 670][i - 1], 85], [x, 85]], "ok");
+    });
+  s.box(240, 200, 190, 90, "Without -f", "an HTTP error still exits 0", "bad", "FAILS SILENTLY");
+  s.box(480, 200, 190, 90, "A typo in the topic", "delivered to nobody, exit 0", "bad", "FAILS SILENTLY");
+  s.arrow([[335, 200], [335, 130]], "bad", "", -8, true);
+  s.arrow([[575, 200], [575, 130]], "bad", "", -8, true);
+  s.box(720, 200, 160, 90, "Read it back", "today's heartbeat arrived", "ok", "THE PROOF");
+  s.arrow([[670, 110], [695, 110], [695, 245], [720, 245]], "ok");
+  return <Figure s={s} caption="Both failures exit 0. Only a message read back from the far side proves the path works." />;
+}
+
 function AboutPath() {
   const s = new Svg("tk-about", 900, 360, "From application admin to Kubernetes platform technical lead",
     "Application admin, then infrastructure lead over application admins and DBAs, then DevOps engineer lead, now Kubernetes platform technical lead. Alongside: building Invariant Platform, teaching on the Exploring sites at bradpenney.io subdomains, and off the clock Lunenburg County Search and Rescue, trails and making things.");
@@ -79,7 +190,7 @@ function AboutPath() {
   s.box(10, 200, 240, 130, "Invariant Platform", "a cluster that checks its own security posture nightly", "ok", "BUILDING");
   s.box(270, 200, 390, 130, "The Exploring sites", "a learning site per subject, for engineers who need something working", "net", "TEACHING");
   s.box(680, 200, 210, 130, "Off the clock", "Lunenburg County Search and Rescue, trails, and a maker", "dim", "AND");
-  return <Figure s={s} caption="Invariant Platform, bottom left, is this talk's example cluster." />;
+  return <Figure s={s} caption="Invariant Platform, bottom left, is our sample platform in this talk." />;
 }
 
 function EgressDelay() {
@@ -235,6 +346,12 @@ const FIGURES: Record<FigureId, () => React.ReactElement> = {
   "control-path": ControlPath,
   "psa-default": PsaDefault,
   "netpol-template": NetpolTemplate,
+  "netpol-allow": NetpolAllow,
+  deadman: Deadman,
+  "sa-token": SaToken,
+  "defaults-first": DefaultsFirst,
+  "audit-order": AuditOrder,
+  "notify-path": NotifyPath,
   "about-path": AboutPath,
   "egress-delay": EgressDelay,
   "authz-bypass": AuthzBypass,

@@ -85,6 +85,25 @@ function CodeBlock({ text, copy }: { text: string; copy?: string }) {
   );
 }
 
+/**
+ * A check command as a terminal shows it: a prompt before each command, none
+ * before a continuation line, and comments dimmed with no prompt. Where a
+ * heading already names each command, `comments={false}` leaves them out.
+ */
+function Cmd({ text, comments = true }: { text: string; comments?: boolean }) {
+  const lines = text.split("\n").filter((l) => comments || !l.trimStart().startsWith("#"));
+  return (
+    <>
+      {lines.map((l, i) => {
+        const cont = i > 0 && lines[i - 1].trimEnd().endsWith("\\");
+        const nl = i < lines.length - 1 ? "\n" : "";
+        if (l.trimStart().startsWith("#")) return <span key={i} className="text-dim">{l}{nl}</span>;
+        return <span key={i}>{cont ? "" : <span className="text-amber">$ </span>}{l}{nl}</span>;
+      })}
+    </>
+  );
+}
+
 function CheckBlock({ check }: { check: Check }) {
   return (
     <div className="dk-check">
@@ -92,7 +111,7 @@ function CheckBlock({ check }: { check: Check }) {
         <span className="dk-check-label">Check yours</span>
         <CopyButton text={check.cmd} />
       </div>
-      <pre className="dk-cmd"><span className="text-amber">$ </span>{check.cmd}</pre>
+      <pre className="dk-cmd"><Cmd text={check.cmd} /></pre>
       <p className="dk-check-read"><Inline text={check.read} /></p>
     </div>
   );
@@ -131,12 +150,13 @@ function Body({ slide }: { slide: Slide }) {
         );
       }
       if (slide.figure) {
-        return (
+        const split = (
           <div className="dk-split">
             <div>
               <Eyebrow>{slide.eyebrow}</Eyebrow>
               <h2 className="dk-h2">{slide.title}</h2>
               {text}
+              {slide.code && <CodeBlock text={slide.code.text} copy={slide.code.copy} />}
               {slide.sites && (
                 <p className="dk-sites">
                   {slide.sites.map((h) => <a key={h} href={`https://${h}`} target="_blank" rel="noopener noreferrer" aria-label={h}>{h.split(".")[0]}</a>)}
@@ -146,6 +166,13 @@ function Body({ slide }: { slide: Slide }) {
               <ReadMore ids={slide.more} />
             </div>
             <div className="dk-fig"><TalkFigure id={slide.figure} /></div>
+          </div>
+        );
+        if (!slide.check) return split;
+        return (
+          <div className="dk-frame dk-frame-fig">
+            {split}
+            <CheckBlock check={slide.check} />
           </div>
         );
       }
@@ -314,7 +341,7 @@ function Body({ slide }: { slide: Slide }) {
                   <span className="dk-check-label">{c.name}</span>
                   <CopyButton text={c.cmd} />
                 </div>
-                <pre className="dk-cmd dk-cmd-sm"><span className="text-amber">$ </span>{c.cmd}</pre>
+                <pre className="dk-cmd dk-cmd-sm"><Cmd text={c.cmd} comments={false} /></pre>
               </div>
             ))}
           </div>
@@ -325,12 +352,22 @@ function Body({ slide }: { slide: Slide }) {
       return (
         <div className="dk-solo dk-end">
           <h2 className="dk-h1">{slide.title}</h2>
-          <div className="dk-paras">{slide.body.map((b) => <p key={b.slice(0, 40)}>{b}</p>)}</div>
-          <ul className="dk-links">
-            {slide.links.map((l) => (
-              <li key={l.href}><a href={l.href} rel="noopener">{l.label}</a></li>
+          <div className="dk-paras">{slide.body.map((b) => <p key={b.slice(0, 40)}><Inline text={b} /></p>)}</div>
+          {slide.prompts && (
+            <ul className="dk-prompts">{slide.prompts.map((q) => <li key={q.slice(0, 40)}><Inline text={q} /></li>)}</ul>
+          )}
+          <div className="dk-end-links">
+            {slide.linkGroups.map((g) => (
+              <div key={g.heading}>
+                <p className="dk-tag">{g.heading}</p>
+                <ul className="dk-links">
+                  {g.links.map((l) => (
+                    <li key={l.href}><a href={l.href} rel="noopener">{l.label}</a></li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
           <p className="dk-example">invariant-platform.io/talks/{talk.slug}/</p>
         </div>
       );
