@@ -135,7 +135,7 @@ kubectl get validatingadmissionpolicies -o custom-columns=NAME:.metadata.name,FA
 # what each binding does: only Deny refuses; Warn and Audit only report
 kubectl get validatingadmissionpolicybindings -o custom-columns=NAME:.metadata.name,POLICY:.spec.policyName,ACTIONS:.spec.validationActions
 # every webhook and what it does when it cannot answer: each should read Fail
-kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations -o json | jq -r '.items[] | .metadata.name as $n | .webhooks[] | "\(.failurePolicy // "Fail")  \($n) \(.name)"'`,
+kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations -o json | jq -r '.items[] | .metadata.name as $n | .webhooks[]? | "\(.failurePolicy // "Fail")  \($n) \(.name)"'`,
   secrets: String.raw`# every synced Secret: each row should read SecretSynced, True
 kubectl get externalsecrets -A`,
   hostnet: String.raw`# pods on the host network: no NetworkPolicy reaches them
@@ -1141,7 +1141,7 @@ curl -fsS --max-time 10 "$BEAT/json?poll=1&since=10m" \\
     body: [
       "A scheduled check pages when it fails. If it never runs, nothing pages.",
       "A dead-man's switch turns silence into the alarm. The check reports \"I ran\" at the end of every run, pass or fail, and a separate system expects that report on a schedule. If it does not arrive in time, that system pages. The heartbeat earlier proves delivery; this one proves the check ran at all. The name comes from the handle a train driver has to keep holding: let go, and the brakes come on.",
-      "On our sample platform, we're going to implement this soon. After that, we intend to move the datastore from etcd to kine on PostgreSQL, to improve reliability: it removes etcd's quorum requirement, so the control plane keeps working down to a single node.",
+      "On our sample platform, we're going to implement this soon.",
     ],
     figure: "deadman",
     notes: [
@@ -1149,10 +1149,6 @@ curl -fsS --max-time 10 "$BEAT/json?poll=1&since=10m" \\
       "Report at the end of the run, after the result is published, so \"I ran\" means the whole path ran, not just the start of it.",
       "Set the deadline from the schedule plus a grace period: a nightly check might be given 26 hours.",
       "Write gaps like this down where people will see them. An undocumented gap is indistinguishable from an oversight. Until the switch exists, the gap is stated on the platform's own pages.",
-      "kine is the etcd shim from k3s: the API server talks to it as if it were etcd, and it stores the data in a SQL database. k0s supports it as a storage type.",
-      "etcd's Raft needs a majority of members up to accept a write. With kine, the control plane runs on one node with no quorum to lose. That is fine for a while, not a way to live.",
-      "Ours will be PostgreSQL with an hourly offsite backup. Enterprise-grade is PostgreSQL with its own consensus, plus an external offsite backup.",
-      "Encryption at rest does not change: the API server encrypts before anything reaches the datastore. Checking it moves from `etcdctl` to a query on kine's table, where the value still starts with `k8s:enc:secretbox:v1:`.",
     ],
   },
   {
