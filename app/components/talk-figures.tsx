@@ -308,6 +308,36 @@ function ConfiguredOn() {
   return <Figure s={s} caption="Most checks stop at the second box. Every trap in this talk lives in the gaps after it." />;
 }
 
+function K8s101() {
+  const s = new Svg("tk-k8s101", 1080, 470, "Kubernetes in one picture",
+    "Clients (kubectl, and Flux pulling signed config from a registry) talk only to the API server. The API server authenticates, authorizes with RBAC and runs admission, and stores every object, Secrets included, in etcd. The scheduler and controllers watch the API server. On each node the kubelet pulls images and starts the pods it is assigned; pods live in namespaces, and the CNI is the pod network that enforces NetworkPolicy. Tags mark where each of the six controls acts: 1, 3 and 4 at the API server, 2 in the CNI, 5 in etcd, 6 at Flux.");
+  s.zone(230, 10, 840, 200, "core", "CONTROL PLANE");
+  s.zone(230, 240, 840, 220, "dim", "EACH NODE");
+  s.box(20, 85, 180, 90, "kubectl", "you, with a kubeconfig", "auth");
+  s.box(20, 225, 180, 90, "Flux", "applies config from git", "neutral", "CONTROL 6");
+  s.box(20, 360, 180, 90, "A registry", "images and signed config", "dim");
+  s.box(250, 85, 290, 110, "API server", "the only door: authenticate, authorize (RBAC), then admission", "core", "CONTROLS 1, 3, 4");
+  s.box(580, 85, 190, 110, "etcd", "every object, Secrets too", "core", "CONTROL 5");
+  s.box(800, 85, 120, 110, "Scheduler", "picks a node", "neutral");
+  s.box(940, 85, 115, 110, "Controllers", "make it so", "neutral");
+  s.box(250, 310, 190, 115, "kubelet", "pulls images, starts the pods it is given", "neutral");
+  s.zone(475, 275, 390, 170, "ok", "A NAMESPACE");
+  s.box(495, 315, 165, 100, "Pod", "containers and a token", "ok");
+  s.box(680, 315, 165, 100, "Pod", "reads a Secret", "ok");
+  s.box(895, 310, 160, 115, "CNI", "the pod network; enforces NetworkPolicy", "net", "CONTROL 2");
+  s.arrow([[200, 130], [250, 130]], "auth");
+  s.arrow([[200, 270], [225, 270], [225, 175], [250, 175]], "neutral");
+  s.arrow([[110, 360], [110, 315]], "dim");
+  s.arrow([[540, 140], [580, 140]], "core");
+  s.arrow([[860, 85], [860, 50], [470, 50], [470, 85]], "dim", "watch the API server", -7);
+  s.arrow([[345, 195], [345, 310]], "neutral");
+  s.text(357, 229, "assigns pods", "t-edge", "start");
+  s.arrow([[200, 405], [250, 405]], "dim");
+  s.arrow([[440, 365], [495, 365]], "neutral");
+  s.arrow([[895, 365], [845, 365]], "net");
+  return <Figure s={s} caption="Everything goes through the API server. The tags mark where each of the six controls acts." />;
+}
+
 function ControlPath() {
   const s = new Svg("tk-path", 1080, 300, "Six controls along one path, from a commit to a running pod",
     "Top band: the path a change takes, from a commit to a signed artifact, through the API server and admission, to a running pod. Bottom band: the control that guards each step. Signed deployments guard the artifact; no standing cluster-admin guards the API server; Pod Security Admission and admission that fails closed guard admission; default-deny NetworkPolicy and sealed secrets guard the running pod. The commit has no control yet: it is only a proposal.");
@@ -344,6 +374,7 @@ const FIGURES: Record<FigureId, () => React.ReactElement> = {
   "ships-open": ShipsOpen,
   "configured-on": ConfiguredOn,
   "control-path": ControlPath,
+  "k8s-101": K8s101,
   "psa-default": PsaDefault,
   "netpol-template": NetpolTemplate,
   "netpol-allow": NetpolAllow,

@@ -13,6 +13,7 @@ export type FigureId =
   | "ships-open"
   | "configured-on"
   | "control-path"
+  | "k8s-101"
   | "psa-default"
   | "netpol-template"
   | "netpol-allow"
@@ -179,6 +180,20 @@ export const slides: Slide[] = [
     ],
   },
 
+  {
+    kind: "statement",
+    eyebrow: "Kubernetes 101",
+    title: "Kubernetes in one picture",
+    layout: "wide",
+    figure: "k8s-101",
+    body: [],
+    notes: [
+      "Skip this one if the room already runs clusters.",
+      "The one idea: every change goes through the API server. kubectl, Flux, the scheduler, the controllers and the kubelet all talk to it, and nothing else talks to etcd.",
+      "The API server asks three questions of every request: who are you (authentication), may you (RBAC), and should this be allowed (admission). Controls 1, 3 and 4 live there.",
+      "A pod runs in a namespace, on a node, started by that node's kubelet. Its network is the CNI's job (control 2), and the Secrets it reads are stored in etcd (control 5). What gets applied at all comes through Flux (control 6).",
+    ],
+  },
   {
     kind: "statement",
     eyebrow: "Where a cluster starts",
