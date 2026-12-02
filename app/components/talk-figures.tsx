@@ -309,7 +309,7 @@ function ConfiguredOn() {
 }
 
 function K8s101() {
-  const s = new Svg("tk-k8s101", 1080, 470, "Kubernetes in one picture",
+  const s = new Svg("tk-k8s101", 1080, 470, "Kubernetes 101: the platform team's view",
     "Clients (kubectl, and Flux pulling signed config from a registry) talk only to the API server. The API server authenticates, authorizes with RBAC and runs admission, and stores every object, Secrets included, in etcd. The scheduler and controllers watch the API server. On each node the kubelet pulls images and starts the pods it is assigned; pods live in namespaces, and the CNI is the pod network that enforces NetworkPolicy. Tags mark where each of the six controls acts: 1, 3 and 4 at the API server, 2 in the CNI, 5 in etcd, 6 at Flux.");
   s.zone(230, 10, 840, 200, "core", "CONTROL PLANE");
   s.zone(230, 240, 840, 220, "dim", "EACH NODE");
@@ -336,6 +336,30 @@ function K8s101() {
   s.arrow([[440, 365], [495, 365]], "neutral");
   s.arrow([[895, 365], [845, 365]], "net");
   return <Figure s={s} caption="Everything goes through the API server. The tags mark where each of the six controls acts." />;
+}
+
+function AppTeam() {
+  const s = new Svg("tk-appteam", 1080, 470, "Kubernetes 101: the application team's view",
+    "Top row, the application team's work: write the code in a repository they own, package it as a container image pushed to a registry, and declare how it runs in a Deployment and a Service. That declaration goes to the Kubernetes API, the contract between the two teams: hand over a manifest, get back a running app. Below the API is what the application team does not worry about: nodes and their upgrades, the network and DNS, storage and backups, certificates and ingress, and the security controls this talk covers.");
+  s.zone(10, 10, 1060, 150, "ok", "THE APPLICATION TEAM");
+  s.box(30, 50, 300, 90, "Write the code", "in a repository they own", "ok");
+  s.box(380, 50, 300, 90, "Package it", "a container image, pushed to a registry", "ok");
+  s.box(730, 50, 320, 90, "Declare how it runs", "a Deployment and a Service: image, replicas, ports", "ok");
+  s.arrow([[330, 95], [380, 95]], "ok");
+  s.arrow([[680, 95], [730, 95]], "ok");
+  s.box(30, 200, 1020, 70, "The Kubernetes API", "the contract: hand over a manifest, get back a running app", "neutral");
+  s.arrow([[890, 140], [890, 200]], "ok");
+  s.zone(10, 300, 1060, 160, "dim", "WHAT THEY DON'T WORRY ABOUT");
+  const items: [string, string][] = [
+    ["Nodes", "machines, OS, upgrades"],
+    ["The network", "pod network, DNS"],
+    ["Storage", "volumes and backups"],
+    ["The edge", "ingress, certificates"],
+  ];
+  items.forEach(([t, sub], i) => s.box(30 + i * 207, 345, 192, 95, t, sub, "dim"));
+  s.box(858, 345, 192, 95, "Security controls", "the six in this talk", "core", "THIS TALK");
+  s.arrow([[540, 270], [540, 300]], "dim");
+  return <Figure s={s} caption="The application team owns the top row. Everything under the API is the platform's job, the six controls included." />;
 }
 
 function ControlPath() {
@@ -375,6 +399,7 @@ const FIGURES: Record<FigureId, () => React.ReactElement> = {
   "configured-on": ConfiguredOn,
   "control-path": ControlPath,
   "k8s-101": K8s101,
+  "app-team": AppTeam,
   "psa-default": PsaDefault,
   "netpol-template": NetpolTemplate,
   "netpol-allow": NetpolAllow,

@@ -9,9 +9,6 @@ export const metadata: Metadata = {
   title: `${talk.title}: ${talk.subtitle}`,
   description: talk.description,
   alternates: { canonical: path },
-  // Shared by link for feedback before it is announced: not in the nav or the
-  // sitemap, and not indexed. Remove this line when the talk is linked.
-  robots: { index: false, follow: false },
   openGraph: { type: "article", url: path, title: `${talk.title}: ${talk.subtitle}`, description: talk.description },
 };
 
