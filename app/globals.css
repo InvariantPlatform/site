@@ -151,8 +151,6 @@ figure.fig figcaption { border-top: 1px solid var(--hair); padding: 12px 18px; f
 
 .deck-slide { border-bottom: 1px solid var(--hair); padding: 56px 0 40px; }
 .slide-stage { max-width: 80rem; margin: 0 auto; padding: 0 24px; font-size: 16px; }
-.slide-notes { max-width: 80rem; margin: 28px auto 0; padding: 14px 24px 0; border-top: 1px dashed var(--hair-2); font-size: 14.5px; line-height: 1.6; color: var(--muted); }
-.slide-notes p { margin-top: 6px; max-width: 52em; }
 
 .dk-eyebrow { font-family: var(--font-mono); font-size: .78em; letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
 .dk-h1 { font-family: var(--font-mono); font-weight: 500; font-size: 2.9em; line-height: 1.08; letter-spacing: -.02em; margin-top: .3em; }
@@ -176,6 +174,11 @@ figure.fig figcaption { border-top: 1px solid var(--hair); padding: 12px 18px; f
 .dk-cmd { font-size: .72em; line-height: 1.55; padding: .8em 1em; }
 .dk-cmd-sm { font-size: .6em; padding: .55em .9em; }
 .dk-check { margin-top: 1.3em; }
+/* One box per command, each with its own copy button, so two never paste as one. */
+.dk-cmdbox { position: relative; }
+.dk-cmdbox + .dk-cmdbox { margin-top: .5em; }
+.dk-cmdbox .dk-cmd { padding-right: 4.5em; }
+.dk-cmdbox .dk-copy { position: absolute; top: .5em; right: .5em; background: var(--background-deep); }
 .dk-check-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .35em; }
 .dk-check-label { font-family: var(--font-mono); font-size: .7em; letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
 .dk-check-read { margin-top: .5em; font-size: .82em; line-height: 1.45; color: var(--muted); }
@@ -218,11 +221,6 @@ figure.fig figcaption { border-top: 1px solid var(--hair); padding: 12px 18px; f
 .deck[data-mode="present"] .dk-end .font-mono.text-xs { font-size: .6em; }
 .deck[data-mode="present"] .dk-live .font-mono.text-xs { font-size: .6em; }
 .deck[data-mode="present"] .dk-title-slide .dk-h1 { font-size: 3.6em; }
-.deck[data-mode="present"] .slide-notes { display: none; }
-.deck[data-mode="present"][data-notes] .deck-slide[data-current] .slide-notes {
-  display: block; position: fixed; left: 0; right: 0; bottom: 0; max-width: none; margin: 0; z-index: 2;
-  max-height: 38vh; overflow: auto; background: rgba(13, 16, 20, .96); border-top: 1px solid var(--amber-dark); padding: 14px 32px 48px; font-size: 17px;
-}
 .deck-progress { position: fixed; top: 0; left: 0; height: 2px; background: var(--amber); box-shadow: 0 0 10px var(--amber); z-index: 61; transition: width .25s ease; }
 .deck-hud { position: fixed; right: 16px; bottom: 12px; z-index: 62; display: flex; gap: 14px; align-items: center; font-family: var(--font-mono); font-size: 12px; color: var(--dim); opacity: .45; transition: opacity .2s; }
 .deck-hud:hover { opacity: 1; }
@@ -286,6 +284,7 @@ figure.fig figcaption { border-top: 1px solid var(--hair); padding: 12px 18px; f
 .dk-codebox { position: relative; margin-top: 1.1em; }
 .dk-codebox .dk-code { margin-top: 0; padding-right: 4.5em; }
 .dk-codebox .dk-copy { position: absolute; top: .6em; right: .6em; background: var(--background-deep); }
+.dk-example-label { font-family: var(--font-mono); font-size: .7em; letter-spacing: .16em; text-transform: uppercase; color: var(--amber); margin-bottom: .35em; }
 .dk-live-note { margin-top: .4em; color: var(--muted); }
 .dk-live-note[hidden] { display: none; }
 
@@ -314,6 +313,18 @@ figure.fig figcaption { border-top: 1px solid var(--hair); padding: 12px 18px; f
 .dk-prompts { margin-top: 1em; display: grid; gap: .6em; max-width: 52em; }
 .dk-prompts li { padding-left: 1.1em; position: relative; font-size: 1.05em; line-height: 1.4; }
 .dk-prompts li::before { content: "?"; position: absolute; left: 0; color: var(--amber); font-family: var(--font-mono); }
-.dk-end-links { margin-top: 1.4em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em 2.4em; }
+.dk-end-links { margin-top: 1.4em; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1em 2.4em; }
+@media (max-width: 1099px) { .dk-end-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dk-end-links .dk-links { grid-template-columns: minmax(0, 1fr); margin-top: .4em; }
 @media (max-width: 699px) { .dk-end-links { grid-template-columns: minmax(0, 1fr); } }
+/* Wide control slide: the steps under the figure, in columns. */
+.dk-wide > .dk-tag { display: block; margin-top: 1.3em; }
+.dk-wide .dk-list.dk-cols { margin-top: .5em; }
+.dk-wide .dk-list.dk-cols li { margin-top: 0; }
+/* Present mode, wide slides with text under the figure: size
+   the figure to its drawing and never let the column squeeze (and clip) it. */
+.deck[data-mode="present"] .dk-wide:has(.dk-cols > *) .dk-fig { height: auto; flex: none; }
+.deck[data-mode="present"] .dk-wide:has(.dk-cols > *) .dk-fig .fig-scroll { flex: none; overflow: visible; }
+.deck[data-mode="present"] .dk-wide:has(.dk-cols > *) .dk-fig .fig-scroll svg { width: auto; max-width: 100%; max-height: 40vh; margin: 0 auto; }
+
+.dk-cols code { white-space: nowrap; }

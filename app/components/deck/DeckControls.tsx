@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  *   next      → PageDown Space j   (a clicker sends PageDown/PageUp)
  *   previous  ← PageUp k
  *   first/last Home End
- *   notes     N        fullscreen F        leave  Esc, and only Esc
+ *   fullscreen F        leave  Esc, and only Esc
  * The deck loops: past the last slide is the first, before the first is the
  * last, so a clicker can never fall out of the talk. Leaving full screen with
  * Esc (the browser takes that keypress itself) leaves present mode too; F
@@ -26,7 +26,6 @@ const KEY = "deck-present";
 export default function DeckControls({ count }: { count: number }) {
   const [present, setPresent] = useState(false);
   const [cur, setCur] = useState(1);
-  const [notes, setNotes] = useState(false);
   const touch = useRef<number | null>(null);
   const fsByKey = useRef(false);
   // Phone reading: a diagram fits the column, too small to read, so a tap
@@ -48,7 +47,6 @@ export default function DeckControls({ count }: { count: number }) {
 
   const leave = useCallback(() => {
     setPresent(false);
-    setNotes(false);
     sessionStorage.removeItem(KEY);
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }, []);
@@ -71,13 +69,12 @@ export default function DeckControls({ count }: { count: number }) {
     const deck = document.querySelector<HTMLElement>("[data-deck]");
     if (!deck) return;
     deck.dataset.mode = present ? "present" : "read";
-    deck.toggleAttribute("data-notes", notes);
     deck.querySelectorAll<HTMLElement>("[data-slide]").forEach((el) => {
       el.toggleAttribute("data-current", Number(el.dataset.slide) === cur);
     });
     document.documentElement.style.overflow = present ? "hidden" : "";
     if (present) history.replaceState(null, "", `#${cur}`);
-  }, [present, cur, notes]);
+  }, [present, cur]);
 
   // Leaving present mode puts the reader back on the slide they were on.
   const wasPresent = useRef(false);
@@ -124,7 +121,6 @@ export default function DeckControls({ count }: { count: number }) {
       else if (k === "ArrowLeft" || k === "PageUp" || k === "k" || k === "ArrowUp") { e.preventDefault(); go(cur - 1); }
       else if (k === "Home") { e.preventDefault(); go(1); }
       else if (k === "End") { e.preventDefault(); go(count); }
-      else if (k === "n" || k === "N") setNotes((v) => !v);
       else if (k === "f" || k === "F") {
         fsByKey.current = true;
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -180,7 +176,6 @@ export default function DeckControls({ count }: { count: number }) {
         <button type="button" onClick={() => go(cur - 1)} aria-label="Previous slide">‹</button>
         <span>{cur} / {count}</span>
         <button type="button" onClick={() => go(cur + 1)} aria-label="Next slide">›</button>
-        <button type="button" onClick={() => setNotes((v) => !v)}>{notes ? "hide notes" : "notes"}</button>
         <span>esc to leave</span>
       </nav>
     </>

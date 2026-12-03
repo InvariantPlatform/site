@@ -10,7 +10,7 @@ import CopyButton from "./CopyButton";
 import { postureRun } from "@/content/home";
 import { talk, type Check, type Slide } from "@/content/talks/k8s-security-controls";
 
-const CONTROLS = 6;
+const CONTROLS = 5;
 
 /** `code` spans in plain strings; the content modules carry no other markup. */
 export function Inline({ text }: { text: string }) {
@@ -75,11 +75,30 @@ function Links({ links }: { links?: { kind: keyof typeof ICON | "web"; href: str
   );
 }
 
-/** A code example with its own copy button. */
-function CodeBlock({ text, copy }: { text: string; copy?: string }) {
+/**
+ * A code example with its own copy button. One marked `example` illustrates a
+ * design and is not meant to be run: it says so above the box and offers no
+ * copy button, so nobody pastes it into a terminal.
+ */
+function CodeBlock({ text, copy, example, split }: { text: string; copy?: string; example?: string; split?: boolean }) {
+  // `split`: each blank-line-separated step is its own box with its own copy
+  // button, so a presenter copies one command at a time.
+  if (split && !example) {
+    return (
+      <>
+        {text.split(/\n\s*\n/).map((step, i) => (
+          <div key={i} className="dk-codebox">
+            <CopyButton text={step} label="Copy code" />
+            <pre className="dk-code">{step}</pre>
+          </div>
+        ))}
+      </>
+    );
+  }
   return (
     <div className="dk-codebox">
-      <CopyButton text={copy ?? text} label="Copy code" />
+      {example && <p className="dk-example-label">{example}</p>}
+      {!example && <CopyButton text={copy ?? text} label="Copy code" />}
       <pre className="dk-code">{text}</pre>
     </div>
   );
@@ -104,14 +123,51 @@ function Cmd({ text, comments = true }: { text: string; comments?: boolean }) {
   );
 }
 
+/**
+ * Splits a check into its commands, each with the comment lines above it, so
+ * every command gets its own box and copy button and two never paste as one.
+ */
+export function checkSteps(text: string): { comment: string[]; cmd: string[] }[] {
+  const out: { comment: string[]; cmd: string[] }[] = [];
+  let cur: { comment: string[]; cmd: string[] } | null = null;
+  for (const l of text.split("\n")) {
+    if (!l.trim()) continue;
+    const last = cur?.cmd[cur.cmd.length - 1];
+    if (last !== undefined && last.trimEnd().endsWith("\\")) {
+      cur!.cmd.push(l);
+      continue;
+    }
+    if (!cur || cur.cmd.length) {
+      cur = { comment: [], cmd: [] };
+      out.push(cur);
+    }
+    (l.trimStart().startsWith("#") ? cur.comment : cur.cmd).push(l);
+  }
+  return out.filter((st) => st.cmd.length);
+}
+
+function CmdBoxes({ text, comments = true, small = false }: { text: string; comments?: boolean; small?: boolean }) {
+  return (
+    <>
+      {checkSteps(text).map((st, i) => (
+        <div key={i} className="dk-cmdbox">
+          <CopyButton text={st.cmd.join("\n")} />
+          <pre className={small ? "dk-cmd dk-cmd-sm" : "dk-cmd"}>
+            <Cmd text={[...(comments ? st.comment : []), ...st.cmd].join("\n")} />
+          </pre>
+        </div>
+      ))}
+    </>
+  );
+}
+
 function CheckBlock({ check }: { check: Check }) {
   return (
     <div className="dk-check">
       <div className="dk-check-head">
         <span className="dk-check-label">Check yours</span>
-        <CopyButton text={check.cmd} />
       </div>
-      <pre className="dk-cmd"><Cmd text={check.cmd} /></pre>
+      <CmdBoxes text={check.cmd} />
       <p className="dk-check-read"><Inline text={check.read} /></p>
     </div>
   );
@@ -145,7 +201,9 @@ function Body({ slide }: { slide: Slide }) {
             </header>
             <div className="dk-fig"><TalkFigure id={slide.figure} /></div>
             <div className="dk-cols">{slide.body.map((b) => <p key={b.slice(0, 40)}><Inline text={b} /></p>)}</div>
+            {slide.code && <CodeBlock {...slide.code} />}
             <ReadMore ids={slide.more} />
+            {slide.check && <CheckBlock check={slide.check} />}
           </div>
         );
       }
@@ -156,7 +214,7 @@ function Body({ slide }: { slide: Slide }) {
               <Eyebrow>{slide.eyebrow}</Eyebrow>
               <h2 className="dk-h2">{slide.title}</h2>
               {text}
-              {slide.code && <CodeBlock text={slide.code.text} copy={slide.code.copy} />}
+              {slide.code && <CodeBlock {...slide.code} />}
               {slide.sites && (
                 <p className="dk-sites">
                   {slide.sites.map((h) => <a key={h} href={`https://${h}`} target="_blank" rel="noopener noreferrer" aria-label={h}>{h.split(".")[0]}</a>)}
@@ -188,8 +246,9 @@ function Body({ slide }: { slide: Slide }) {
                 {text}
                 <ReadMore ids={slide.more} />
               </div>
-              <div><CodeBlock text={slide.code.text} copy={slide.code.copy} /></div>
+              <div><CodeBlock {...slide.code} /></div>
             </div>
+            {slide.check && <CheckBlock check={slide.check} />}
           </div>
         );
       }
@@ -233,6 +292,22 @@ function Body({ slide }: { slide: Slide }) {
       );
 
     case "control":
+      if (slide.figure && slide.layout === "wide") {
+        // The figure spans the slide; the steps sit under it, side by side.
+        return (
+          <div className="dk-frame dk-wide dk-wide-control">
+            <header>
+              <Eyebrow>Control {slide.n} of {CONTROLS}</Eyebrow>
+              <h2 className="dk-h2">{slide.name}</h2>
+              <p className="dk-stops"><span className="dk-tag">Stops</span><Inline text={slide.stops} /></p>
+            </header>
+            <div className="dk-fig"><TalkFigure id={slide.figure} /></div>
+            <p className="dk-tag">Turn it on</p>
+            <ul className="dk-list dk-cols">{slide.turnOn.map((x) => <li key={x.slice(0, 40)}><Inline text={x} /></li>)}</ul>
+            <ReadMore ids={slide.more} />
+          </div>
+        );
+      }
       return (
         <div className="dk-frame">
           <header>
@@ -245,12 +320,12 @@ function Body({ slide }: { slide: Slide }) {
               {slide.why && <p className="dk-why"><Inline text={slide.why} /></p>}
               <p className="dk-tag">Turn it on</p>
               <ul className="dk-list">{slide.turnOn.map((t) => <li key={t.slice(0, 40)}><Inline text={t} /></li>)}</ul>
-              {slide.code && slide.figure && <CodeBlock text={slide.code.text} copy={slide.code.copy} />}
+              {slide.code && slide.figure && <CodeBlock {...slide.code} />}
               <ReadMore ids={slide.more} />
             </div>
             {slide.figure
               ? <div className="dk-fig"><TalkFigure id={slide.figure} /></div>
-              : slide.code && <div><CodeBlock text={slide.code.text} copy={slide.code.copy} /></div>}
+              : slide.code && <div><CodeBlock {...slide.code} /></div>}
           </div>
         </div>
       );
@@ -339,9 +414,8 @@ function Body({ slide }: { slide: Slide }) {
               <div key={c.name} className="dk-checks-row">
                 <div className="dk-check-head">
                   <span className="dk-check-label">{c.name}</span>
-                  <CopyButton text={c.cmd} />
                 </div>
-                <pre className="dk-cmd dk-cmd-sm"><Cmd text={c.cmd} comments={false} /></pre>
+                <CmdBoxes text={c.cmd} comments={false} small />
               </div>
             ))}
           </div>
@@ -380,12 +454,6 @@ export function Deck({ slides }: { slides: Slide[] }) {
       {slides.map((s, i) => (
         <section key={i} id={String(i + 1)} data-slide={i + 1} className={`deck-slide dk-kind-${s.kind}`} aria-label={`Slide ${i + 1}`}>
           <div className="slide-stage"><Body slide={s} /></div>
-          {s.notes.length > 0 && (
-            <aside className="slide-notes">
-              <span className="dk-tag">Notes</span>
-              {s.notes.map((n) => <p key={n.slice(0, 40)}><Inline text={n} /></p>)}
-            </aside>
-          )}
         </section>
       ))}
     </>
