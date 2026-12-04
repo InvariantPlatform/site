@@ -4,7 +4,8 @@ import Terminal from "./components/Terminal";
 import { Band, Flow, JoinCta, SectionHead, SectionIndex, Wrap } from "./components/ui";
 import { HeartbeatTrace, Module, RegisterMatrix, StatsBand } from "./components/instrument";
 import { flow, shape } from "@/content/supply-chain";
-import { hero, offer, postureRun, register, sections } from "@/content/home";
+import { hero, offer, postureRun, register, sections, talkCard } from "@/content/home";
+import { talk } from "@/content/talks/k8s-security-controls";
 import { site } from "@/site.config";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -67,6 +68,21 @@ export default function Home() {
         <SectionHead title={`How a change reaches the cluster`} sub={shape.sub} />
         <Flow steps={flow} />
       </Band>
+
+      <section className="pt-8">
+        <Wrap>
+          <Module tag={talkCard.tag} className="p-6 md:p-10 mt-4">
+            <h2 className="font-mono text-2xl font-medium tracking-[-0.01em]">{talk.title}</h2>
+            <p className="mt-1 text-amber-light">{talk.subtitle}</p>
+            <p className="mt-2 font-mono text-xs text-dim">{talk.recording.event}, {talk.recording.date} · {talk.recording.minutes} minutes</p>
+            <p className="mt-4 text-[15px] leading-relaxed text-muted max-w-[46em]">{talkCard.body}</p>
+            <div className="flex flex-wrap gap-3 pt-5">
+              <Link href={`/talks/${talk.slug}/`} className="btn btn-solid">Watch the talk →</Link>
+              <Link href={`/talks/${talk.slug}/#1`} className="btn">Read the slides →</Link>
+            </div>
+          </Module>
+        </Wrap>
+      </section>
 
       <section className="py-8 pb-16">
         <Wrap>

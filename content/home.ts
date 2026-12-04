@@ -55,3 +55,9 @@ export const offer = {
   title: "Free membership: the source, the field notes and the register",
   body: "Members read the platform's code in its GitHub organization: the provisioner that builds, rolls and rebuilds the cluster, and every check it runs. With it come the field notes, the decision register and the architecture views. Join the organization and leave an email address. No cost, no seat count, no card, and you can leave whenever you like.",
 };
+
+// The talk, recorded. Title, event and date come from the talk itself.
+export const talkCard = {
+  tag: "talk · recorded",
+  body: "Five controls Kubernetes leaves off, the trap that leaves each one off while it looks on, and a read-only command to check your own cluster. Every example is this platform.",
+};
