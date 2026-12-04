@@ -112,6 +112,8 @@ export const talk = {
   subtitle: "What to turn on, and how to check it's still on",
   speaker: "Brad Penney",
   example: "Examples are drawn from Invariant Platform, our sample platform.",
+  // Given at DEFCON Halifax on 2026-12-03; streamed and kept on their channel.
+  recording: { youtube: "2Bh-obaXh34", title: "Hardening Kubernetes, One Control at a Time", event: "DEFCON Halifax", date: "December 3, 2026", minutes: 66 },
   description:
     "Kubernetes ships open: no pod security, every pod can reach every other, and cluster-admin in one kubeconfig. Five controls that close those gaps, from Pod Security Admission and default-deny network policies to GitOps that pulls only signed artifacts, using a real hardened cluster as the example. For each: what it stops, how to enable it, the mistake that leaves it off while looking on, and one read-only command to check your own cluster.",
 };

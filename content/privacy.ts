@@ -25,6 +25,7 @@ const website: Section[] = [
     title: "This website",
     body: [
       "Reading the public pages sets no cookies and loads no analytics script or third-party tracker. Nothing is stored in your browser.",
+      "The talk page has a recording. Nothing is loaded from YouTube until you press play; then the video loads from youtube-nocookie.com, under YouTube's own privacy policy.",
       "Page views are counted on the server, by the same Worker that serves the page: for each page, the path, the site that linked to it (its name only, such as linkedin.com) and the country Cloudflare reports. No IP address, browser details or anything else that could identify a visitor is kept, and members pages are not counted. The counts are kept in Cloudflare Workers Analytics Engine for at most three months.",
       "It is served by Cloudflare, which processes standard request data (IP address, user agent, the page requested) to deliver and protect the site, under Cloudflare's own privacy policy. This site keeps none of it beyond the page-view counts above.",
     ],
